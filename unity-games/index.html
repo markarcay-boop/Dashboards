@@ -101,6 +101,41 @@ tfoot td{font-weight:800;background:#f3f6fc}
 .lockrow input{width:20px;height:20px;accent-color:var(--team);flex:none;margin:0}
 .lockrow .nm{flex:1;font-weight:600;font-size:14.5px}
 .lockrow .ct{font-family:var(--display);font-weight:800;font-size:17px;color:var(--muted);white-space:nowrap}
+/* event gallery */
+.gwrap{display:grid;gap:16px}
+.gbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.gfilters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.gfilters select{padding:8px 10px;border-radius:9px;border:1.5px solid #c9d2e3;background:#fff;font-size:14.5px}
+.seg{display:inline-flex;background:#eef2fa;border-radius:999px;padding:3px}
+.seg button{border:0;background:transparent;border-radius:999px;padding:7px 13px;font-weight:600;font-size:14px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--team);color:#fff}
+.ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px}
+.gcard{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#eef2fa;padding:0;display:block;width:100%;text-align:left}
+.gcard img{width:100%;aspect-ratio:1/1;object-fit:cover;display:block;background:#dde4f0}
+.gcard .meta{display:block;padding:8px 10px 10px;background:#fff}
+.gcard .meta b{display:block;font-size:13.5px;line-height:1.25;word-break:break-word}
+.gcard .meta span{font-size:12px;color:var(--muted)}
+.gtags{position:absolute;top:8px;left:8px;right:8px;display:flex;flex-wrap:wrap;gap:4px;pointer-events:none}
+.gtag{background:rgba(13,26,56,.78);color:#fff;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:700;letter-spacing:.03em}
+.gplay{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:46px;height:46px;border-radius:50%;background:rgba(13,26,56,.62);color:#fff;display:grid;place-items:center;font-size:19px;padding-left:3px;pointer-events:none;margin-top:-18px}
+.gup{border:2px dashed #c9d2e3;border-radius:16px;padding:16px;background:#fbfcff}
+.gup h3{margin:0 0 4px;font-family:var(--display);font-size:21px;text-transform:uppercase;letter-spacing:.03em}
+.gup p{margin:0 0 12px;color:var(--muted);font-size:14px}
+.flist{display:grid;gap:6px;margin:12px 0 0;font-size:14px}
+.frow{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:9px;padding:7px 10px;background:#fff}
+.frow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.frow .st{font-weight:700;font-size:13px;white-space:nowrap}
+.frow .st.ok{color:var(--green)}.frow .st.bad{color:var(--red)}.frow .st.go{color:var(--blue)}
+.viewer{position:fixed;inset:0;background:rgba(8,14,30,.93);z-index:60;display:flex;flex-direction:column}
+.viewer .stage{flex:1;display:grid;place-items:center;padding:12px;min-height:0}
+.viewer img,.viewer video{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
+.viewer iframe{width:min(100%,900px);aspect-ratio:16/9;border:0;border-radius:8px;background:#000}
+.viewer .vbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;background:rgba(0,0,0,.45);color:#fff}
+.viewer .vbar .info{flex:1;min-width:140px;font-size:14px}
+.viewer .vbar .info b{display:block;font-size:15px}
+.viewer .vbar .info span{color:#c3cde0;font-size:13px}
+.viewer .nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:64px;border:0;border-radius:10px;background:rgba(0,0,0,.42);color:#fff;font-size:24px}
+.viewer .nav.p{left:8px}.viewer .nav.n{right:8px}
 .srch{display:flex;align-items:center;gap:6px;border:1.5px solid #c9d2e3;border-radius:10px;padding:5px 8px 5px 11px;background:#fff;min-width:230px;flex:1;max-width:420px}
 .srch input{border:0;outline:none;flex:1;min-width:0;font-size:15px;padding:3px 0;background:transparent}
 .srch button{border:0;background:#eef2fa;border-radius:50%;width:24px;height:24px;line-height:1;color:var(--muted);font-size:15px;flex:none}
@@ -334,6 +369,21 @@ async function mockApi(action, p){
     mockSave(s); return {};
   }
   if(action === "status") return {open: set.open !== false, locked: set.locked || []};
+  if(action === "galleryList") return {items: s.gallery || []};
+  if(action === "galleryUpload"){
+    const m = /^data:([\w.+-]+\/[\w.+-]+);base64,/.exec(p.data || "");
+    if(!m) throw new Error("That file could not be read.");
+    if((p.data || "").length > 2200000) throw new Error("In preview mode a file must be under about 1.5 MB. Connect the Google Sheet for full-size uploads.");
+    s.gallery = s.gallery || [];
+    s.gallery.unshift({id:"g"+Date.now()+Math.random().toString(36).slice(2,6), ts:new Date().toISOString(), team:p.team || "", sport:p.sport || "",
+      kind: m[1].indexOf("video/") === 0 ? "video" : "photo", dataUrl:p.data, name:p.name || "", size:Math.round((p.data.length - 40) * 0.75), uploader:p.uploader || "", caption:p.caption || ""});
+    mockSave(s); return {};
+  }
+  if(action === "galleryDelete"){
+    const ok = norm(p.username) === "superadmin" ? p.password === "demo" : p.password === "demo";
+    if(!ok) throw new Error("Wrong username or password.");
+    s.gallery = (s.gallery || []).filter(x => x.id !== p.id); mockSave(s); return {};
+  }
   if(action === "statusAll"){ const out = {}; TEAMS.forEach(t => { const x = Object.assign({open:true, locked:[]}, s.settings[t.id] || {}); out[t.id] = {open: x.open !== false, locked: x.locked || []}; }); return {teams: out}; }
   if(action === "submit"){
     if(set.open === false) throw new Error("Registration is closed for this team.");
@@ -363,21 +413,30 @@ const state = {
   data: {},     // teamId -> {players, settings}
   status: {},   // teamId -> {open, locked:[sportId]}
   form: null, submitted: null,
-  super: false, sAuth: null, sData: null, sFilter: "", sQuery: ""
+  super: false, sAuth: null, sData: null, sFilter: "", sQuery: "",
+  gal: {items:null, team:"", sport:"", kind:"", open:false, files:[], busy:false, at:-1, msg:""}
 };
 function freshForm(){ return {team:"", sports:new Set(), photo:"", hasInk:false}; }
 
 /* ================= shell =================
    The team tabs are a locked indicator, not a control: players choose their
    team inside the form, and admins choose theirs when signing in. */
+function navHtml(active){
+  return `<div class="sub" role="group" aria-label="Section">
+    ${[["register","Player Registration"],["admin","Team Admin"],["gallery","Event Gallery"]]
+      .map(([k,l]) => `<button data-view="${k}" aria-pressed="${active===k}">${l}</button>`).join("")}
+  </div>`;
+}
 function ctxTeam(){
   if(state.super) return null;
+  if(state.view === "gallery") return teamOf(state.gal.team);
   return state.view === "admin" ? teamOf(state.team) : teamOf(state.form && state.form.team);
 }
 function renderTabs(){
   const cur = ctxTeam();
   $("#tabs").innerHTML = TEAMS.map(t => `<div class="tab" style="--c:${t.color}" aria-current="${!!cur && cur.id === t.id}">${esc(t.name)}</div>`).join("");
   $("#tabNote").innerHTML = state.super ? "All teams"
+    : state.view === "gallery" ? (cur ? `Showing <b>Team ${esc(cur.name)}</b> photos and videos` : "Event photos and videos from every team")
     : state.view === "admin" ? (cur ? `Signed in as <b>Team ${esc(cur.name)}</b>` : "Choose your team when you sign in below")
     : state.submitted ? (cur ? `Registered under <b>Team ${esc(cur.name)}</b>` : "")
     : cur ? `You are registering under <b>Team ${esc(cur.name)}</b>` : "Choose your team in the form below";
@@ -385,6 +444,7 @@ function renderTabs(){
 function setView(view){
   state.view = view; state.super = false; $("#superBtn").setAttribute("aria-pressed", "false");
   if(view === "register"){ state.submitted = null; state.form = freshForm(); refreshStatus(); }
+  if(view === "gallery"){ state.gal.files = []; state.gal.busy = false; }
   try{ history.replaceState(null, "", location.pathname + location.search); }catch(e){}
   render();
 }
@@ -402,20 +462,18 @@ function goSuper(){
 }
 function render(){
   if(state.super){ renderSuper(); renderTabs(); return; }
-  const t = ctxTeam(), reg = state.view === "register";
+  const t = ctxTeam(), reg = state.view === "register", gal = state.view === "gallery";
   document.documentElement.style.setProperty("--team", t ? t.color : "#0d2a5c");
+  const head = gal ? ["Event Gallery", "Photos and videos from the day. Anyone with this link can add to the gallery and download what they like."]
+    : reg ? ["Player Registration", "Complete your profile, choose your sport and sign the oath. Your entry is saved under the team you select."]
+    : [t ? "Team " + esc(t.name) : "Team Admin", t ? "Player status, galleries and settings." : "Choose your team and sign in with its password."];
   $("#panel").innerHTML = `
     <div class="panel-head">
-      <h1>${reg ? "Player Registration" : (t ? "Team " + esc(t.name) : "Team Admin")}<small>${reg
-        ? "Complete your profile, choose your sport and sign the oath. Your entry is saved under the team you select."
-        : (t ? "Player status, galleries and settings." : "Choose your team and sign in with its password.")}</small></h1>
-      <div class="sub" role="group" aria-label="Section">
-        <button data-view="register" aria-pressed="${reg}">Player Registration</button>
-        <button data-view="admin" aria-pressed="${!reg}">Team Admin</button>
-      </div>
+      <h1>${head[0]}<small>${head[1]}</small></h1>
+      ${navHtml(state.view)}
     </div>
     <div id="body"></div>`;
-  if(reg) renderRegister(); else renderAdmin();
+  if(gal) renderEventGallery(); else if(reg) renderRegister(); else renderAdmin();
   renderTabs();
 }
 
@@ -741,10 +799,7 @@ function renderSuper(){
   document.documentElement.style.setProperty("--team", ALL.color);
   const p = $("#panel");
   p.innerHTML = `<div class="panel-head"><h1>Super Admin<small>All teams in one view — player totals, full player list and one combined PDF report.</small></h1>
-    <div class="sub" role="group" aria-label="Section">
-      <button data-view="register" aria-pressed="false">Player Registration</button>
-      <button data-view="admin" aria-pressed="false">Team Admin</button>
-    </div></div><div id="body"></div>`;
+    ${navHtml("")}</div><div id="body"></div>`;
   const b = $("#body");
   if(!state.sAuth){
     b.innerHTML = `<form class="login" id="slogin" novalidate>
@@ -913,6 +968,194 @@ async function superPdf(d){
   savePdf(pages, "UnityGames_ClusterB_AllTeams_PlayersReport.pdf");
 }
 
+/* ================= event gallery =================
+   Photos and videos live in a Google Drive folder owned by the sheet's
+   account; the sheet keeps only the index. Anyone with the portal link can
+   add to the gallery and download from it. */
+const MAX_UPLOAD = 25 * 1024 * 1024;         // per file, before encoding
+const DRIVE = {
+  thumb: (id, w) => `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w${w}`,
+  play:  id => `https://drive.google.com/file/d/${encodeURIComponent(id)}/preview`,
+  down:  id => `https://drive.google.com/uc?export=download&id=${encodeURIComponent(id)}`
+};
+const galThumb = (it, w) => it.dataUrl || DRIVE.thumb(it.fileId, w);
+const galDown  = it => it.dataUrl || DRIVE.down(it.fileId);
+const galLabel = it => (it.team ? (teamOf(it.team)||{}).name : "All teams");
+const galSport = it => (it.sport ? (sportOf(it.sport)||{}).name : "General");
+const mbs = n => n >= 1048576 ? (n/1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n/1024)) + " KB";
+function galCanDelete(it){
+  if(state.sAuth) return true;
+  return !!(it.team && state.team === it.team && state.auth[it.team]);
+}
+function galCreds(it){
+  return state.sAuth ? Object.assign({}, state.sAuth, {id:it.id})
+    : {username:(teamOf(it.team)||{}).name, password:state.auth[it.team], team:it.team, id:it.id};
+}
+async function loadGallery(force){
+  if(state.gal.items && !force) return;
+  const r = await api("galleryList", {});
+  state.gal.items = (r.items || []).sort((a,b) => String(b.ts||"").localeCompare(String(a.ts||"")));
+}
+function galShown(){
+  const g = state.gal;
+  return (g.items || []).filter(it => (!g.team || it.team === g.team) && (!g.sport || it.sport === g.sport) && (!g.kind || it.kind === g.kind));
+}
+function renderEventGallery(){
+  const b = $("#body"), g = state.gal;
+  if(!g.items){
+    b.innerHTML = `<div class="msg info">Loading the gallery…</div>`;
+    loadGallery().then(render).catch(err => { b.innerHTML = `<div class="msg err">Could not load the gallery: ${esc(err.message)}</div>`; });
+    return;
+  }
+  const shown = galShown(), total = g.items.length;
+  b.innerHTML = `
+    <div class="gwrap">
+      <div id="gupBox"></div>
+      <div class="gbar">
+        <div class="gfilters">
+          <label style="font-weight:600;font-size:14px">Team <select id="gTeam"><option value="">All teams</option>${TEAMS.map(t => `<option value="${t.id}" ${g.team===t.id?"selected":""}>${esc(t.name)}</option>`).join("")}</select></label>
+          <label style="font-weight:600;font-size:14px">Sport <select id="gSport"><option value="">All sports</option>${SPORTS.map(x => `<option value="${x.id}" ${g.sport===x.id?"selected":""}>${esc(x.name)}</option>`).join("")}<option value="__gen" ${g.sport==="__gen"?"selected":""}>General</option></select></label>
+          <div class="seg" role="group" aria-label="Media type">${[["","All"],["photo","Photos"],["video","Videos"]].map(([k,l]) => `<button type="button" data-gkind="${k}" aria-pressed="${g.kind===k}">${l}</button>`).join("")}</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span class="empty" style="padding:0">${shown.length}${shown.length!==total?` of ${total}`:""} item${shown.length===1?"":"s"}</span>
+          <button class="btn ghost sm" id="gRefresh">↻ Refresh</button>
+          <button class="btn sm" id="gAdd">＋ Add photos / videos</button>
+        </div>
+      </div>
+      <div id="gmsg2"></div>
+      ${shown.length ? `<div class="ggrid">${shown.map((it, i) => `
+        <button class="gcard" data-gopen="${i}">
+          <img loading="lazy" alt="${it.kind === "video" ? "" : esc(it.caption || it.name || "Event photo")}" src="${galThumb(it, 400)}" onerror="galRetry(this)">
+          ${it.kind === "video" ? `<span class="gplay">▶</span>` : ""}
+          <span class="gtags"><span class="gtag" style="background:${it.team ? teamOf(it.team).color : "#0d2a5c"}">${esc(galLabel(it))}</span>${it.sport ? `<span class="gtag" style="background:${sportOf(it.sport).color}">${esc(galSport(it))}</span>` : ""}</span>
+          <span class="meta"><b>${esc(it.caption || it.name || "Untitled")}</b><span>${it.uploader ? esc(it.uploader) + " · " : ""}${esc(fmtDate(it.ts))}</span></span>
+        </button>`).join("")}</div>`
+        : `<p class="empty">${total ? "Nothing matches these filters yet." : "No photos or videos yet — be the first to add some from the day."}</p>`}
+    </div>`;
+  $("#gTeam").onchange = e => { g.team = e.target.value; render(); };
+  $("#gSport").onchange = e => { g.sport = e.target.value; render(); };
+  $("#gRefresh").onclick = () => { state.gal.items = null; render(); };
+  $("#gAdd").onclick = () => { g.open = !g.open; if(!g.open) g.msg = ""; renderUploader(); if(g.open) $("#gupBox").scrollIntoView({behavior:"smooth", block:"nearest"}); };
+  renderUploader();
+}
+function renderUploader(){
+  const box = $("#gupBox"), g = state.gal; if(!box) return;
+  if(!g.open){ box.innerHTML = ""; return; }
+  box.innerHTML = `
+    <div class="gup">
+      <h3>Add photos &amp; videos</h3>
+      <p>Anyone can add to the gallery. Tag them so they sort by team and by sport. Photos are shrunk automatically; videos must be under ${MAX_UPLOAD/1048576} MB each.</p>
+      <div class="grid3">
+        <label class="f">Team<select id="uTeam"><option value="">All teams / not team-specific</option>${TEAMS.map(t => `<option value="${t.id}" ${g.team===t.id?"selected":""}>${esc(t.name)}</option>`).join("")}</select></label>
+        <label class="f">Sport<select id="uSport"><option value="">General — not one sport</option>${SPORTS.map(x => `<option value="${x.id}" ${g.sport===x.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select></label>
+        <label class="f">Your name <span style="font-weight:400;color:var(--muted)">(optional)</span><input id="uWho" maxlength="60"></label>
+      </div>
+      <label class="f" style="margin-top:12px">Caption <span style="font-weight:400;color:var(--muted)">(optional, applies to all the files you pick)</span><input id="uCap" maxlength="140" placeholder="e.g. Basketball final, fourth quarter"></label>
+      <input type="file" id="uFiles" accept="image/*,video/*" multiple hidden>
+      <div class="flist" id="uList"></div>
+      <div id="umsg">${g.msg}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <button class="btn ghost" id="uPick">Choose photos or videos</button>
+        <button class="btn" id="uGo" ${g.files.length?"":"disabled"}>Upload${g.files.length?` ${g.files.length} file${g.files.length===1?"":"s"}`:""}</button>
+        <span style="flex:1"></span>
+        <button class="btn ghost sm" id="uClose">Close</button>
+      </div>
+    </div>`;
+  const paintList = () => {
+    $("#uList").innerHTML = g.files.map((f, i) => `<div class="frow"><span class="nm">${esc(f.file.name)}</span><span style="color:var(--muted);font-size:13px">${mbs(f.file.size)}</span><span class="st ${f.cls||""}">${esc(f.status)}</span>${f.status==="Ready" && !g.busy ? `<button class="btn ghost sm" data-udrop="${i}">✕</button>` : ""}</div>`).join("");
+    $("#uGo").disabled = g.busy || !g.files.some(f => f.status === "Ready");
+    $("#uGo").textContent = g.busy ? "Uploading…" : `Upload${g.files.length?` ${g.files.filter(f=>f.status==="Ready").length} file${g.files.filter(f=>f.status==="Ready").length===1?"":"s"}`:""}`;
+  };
+  paintList();
+  $("#uClose").onclick = () => { g.open = false; g.files = []; g.msg = ""; renderUploader(); };
+  $("#uPick").onclick = () => $("#uFiles").click();
+  $("#uFiles").onchange = e => {
+    for(const file of e.target.files){
+      const big = file.size > MAX_UPLOAD && !file.type.startsWith("image/");
+      g.files.push({file, status: big ? `Too large (max ${MAX_UPLOAD/1048576} MB)` : "Ready", cls: big ? "bad" : ""});
+    }
+    e.target.value = ""; paintList();
+  };
+  $("#uList").onclick = e => { const el = e.target.closest("[data-udrop]"); if(!el || g.busy) return; g.files.splice(+el.dataset.udrop, 1); paintList(); };
+  $("#uGo").onclick = async () => {
+    g.busy = true; paintList();
+    const team = $("#uTeam").value, sport = $("#uSport").value, who = $("#uWho").value.trim(), cap = $("#uCap").value.trim();
+    let done = 0, failed = 0; g.msg = "";
+    for(const f of g.files){
+      if(f.status !== "Ready") continue;
+      f.status = "Uploading…"; f.cls = "go"; paintList();
+      try{
+        const data = f.file.type.startsWith("image/") ? await shrinkImage(f.file) : await readData(f.file);
+        if(data.length > 34000000) throw new Error("too large after encoding");
+        await api("galleryUpload", {data, team, sport, uploader:who, caption:cap, name:f.file.name});
+        f.status = "Added"; f.cls = "ok"; done++;
+      }catch(err){ f.status = String(err.message || err).slice(0, 60); f.cls = "bad"; failed++; }
+      paintList();
+    }
+    g.busy = false;
+    g.msg = `<div class="msg ${failed?"err":"ok"}">${done} file${done===1?"":"s"} added to the gallery${failed?`. ${failed} could not be added — see the list above.`:"."}</div>`;
+    if(done){ g.files = g.files.filter(f => f.status !== "Added"); state.gal.items = null; await loadGallery(); render(); }
+    else { $("#umsg").innerHTML = g.msg; paintList(); }
+  };
+}
+function readData(file){
+  return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error("could not be read")); r.readAsDataURL(file); });
+}
+// Shrink a photo so uploads stay small; if the browser can't decode it
+// (an iPhone HEIC, say) send the original when it is small enough.
+function shrinkImage(file, max = 1800, q = 0.82){
+  return new Promise(async (res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const r = Math.min(1, max/Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.naturalWidth*r); c.height = Math.round(img.naturalHeight*r);
+      const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0,0,c.width,c.height); x.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", q));
+    };
+    img.onerror = async () => { URL.revokeObjectURL(url);
+      if(file.size > MAX_UPLOAD) return rej(new Error(`too large (max ${MAX_UPLOAD/1048576} MB)`));
+      try{ res(await readData(file)); }catch(e){ rej(new Error("could not be read")); } };
+    img.src = url;
+  });
+}
+// Drive needs a moment to render a thumbnail for a file just uploaded.
+function galRetry(img){
+  const n = +(img.dataset.try || 0);
+  if(n >= 3 || img.src.startsWith("data:")){ img.style.opacity = .25; return; }
+  img.dataset.try = n + 1;
+  setTimeout(() => { img.src = img.src.split("&_r=")[0] + "&_r=" + Date.now(); }, 1600 * n + 900);
+}
+function openViewer(i){
+  const list = galShown(); if(!list.length) return;
+  state.gal.at = (i + list.length) % list.length;
+  const it = list[state.gal.at], root = $("#modalRoot");
+  const media = it.kind === "video"
+    ? (it.dataUrl ? `<video src="${it.dataUrl}" controls autoplay playsinline></video>` : `<iframe src="${DRIVE.play(it.fileId)}" allow="autoplay; fullscreen" allowfullscreen title="${esc(it.name || "Video")}"></iframe>`)
+    : `<img alt="${esc(it.caption || it.name || "")}" src="${galThumb(it, 1600)}">`;
+  root.innerHTML = `<div class="viewer" role="dialog" aria-modal="true" aria-label="Gallery item">
+      <div class="stage">${media}</div>
+      ${list.length > 1 ? `<button class="nav p" data-gnav="-1" aria-label="Previous">‹</button><button class="nav n" data-gnav="1" aria-label="Next">›</button>` : ""}
+      <div class="vbar">
+        <div class="info"><b>${esc(it.caption || it.name || "Untitled")}</b>
+          <span>${esc(galLabel(it))} · ${esc(galSport(it))}${it.uploader?` · added by ${esc(it.uploader)}`:""} · ${esc(fmtDate(it.ts))}${it.size?` · ${mbs(it.size)}`:""} · ${state.gal.at+1} of ${list.length}</span></div>
+        <a class="btn sm" href="${galDown(it)}" ${it.dataUrl?`download="${esc(it.name||"download")}"`:`target="_blank" rel="noopener"`}>Download</a>
+        ${galCanDelete(it) ? `<button class="btn danger sm" id="gDel">Remove</button>` : ""}
+        <button class="btn ghost sm" id="gClose">Close</button>
+      </div>
+    </div>`;
+  $("#gClose").onclick = () => root.innerHTML = "";
+  $$("[data-gnav]").forEach(nb => nb.onclick = () => openViewer(state.gal.at + (+nb.dataset.gnav)));
+  const del = $("#gDel");
+  if(del) del.onclick = async () => {
+    if(!del.dataset.sure){ del.dataset.sure = 1; del.textContent = "Tap again to remove"; return; }
+    del.disabled = true;
+    try{ await api("galleryDelete", galCreds(it)); root.innerHTML = ""; state.gal.items = null; render(); }
+    catch(err){ del.textContent = String(err.message).slice(0,40); del.disabled = false; }
+  };
+}
+
 /* ================= PDF (pages drawn on canvas, embedded as JPEG) ================= */
 const PW = 1240, PH = 1754, FONT = "Arial, Helvetica, sans-serif";
 const loadImg = src => new Promise(res => { if(!src) return res(null); const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
@@ -1020,11 +1263,13 @@ function savePdf(canvases, filename){
 
 /* ================= events ================= */
 document.addEventListener("click", async e => {
-  const el = e.target.closest("[data-view],[data-atab],[data-open],[data-pdf],[data-oaths],[data-oath],[data-edit]"); if(!el) return;
+  const el = e.target.closest("[data-view],[data-atab],[data-open],[data-pdf],[data-oaths],[data-oath],[data-edit],[data-gkind],[data-gopen]"); if(!el) return;
   if(el.dataset.view) setView(el.dataset.view);
   else if(el.dataset.atab){ state.atab = el.dataset.atab; render(); }
   else if(el.dataset.open) openPlayer(el.dataset.open);
   else if(el.dataset.edit) editPlayer(el.dataset.edit);
+  else if(el.dataset.gkind !== undefined){ state.gal.kind = el.dataset.gkind; render(); }
+  else if(el.dataset.gopen) openViewer(+el.dataset.gopen);
   else if(el.dataset.pdf || el.dataset.oaths || el.dataset.oath){
     const t = teamOf(state.team), d = state.data[t.id], label = el.textContent; el.disabled = true; el.textContent = "Preparing…";
     try{
@@ -1035,7 +1280,12 @@ document.addEventListener("click", async e => {
     el.disabled = false; el.textContent = label;
   }
 });
-document.addEventListener("keydown", e => { if(e.key === "Escape") $("#modalRoot").innerHTML = ""; });
+document.addEventListener("keydown", e => {
+  if(e.key === "Escape"){ $("#modalRoot").innerHTML = ""; return; }
+  if(!$(".viewer")) return;
+  if(e.key === "ArrowLeft") openViewer(state.gal.at - 1);
+  if(e.key === "ArrowRight") openViewer(state.gal.at + 1);
+});
 window.addEventListener("hashchange", () => { if(location.hash === "#super-admin" && !state.super) goSuper(); });
 $("#superBtn").onclick = () => state.super ? setView(state.view) : goSuper();
 
