@@ -110,6 +110,14 @@ tfoot td{font-weight:800;background:#f3f6fc}
 .seg button{border:0;background:transparent;border-radius:999px;padding:7px 13px;font-weight:600;font-size:14px;color:var(--muted)}
 .seg button[aria-pressed="true"]{background:var(--team);color:#fff}
 .ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px}
+.gcell{position:relative}
+.gpick{position:absolute;top:6px;right:6px;z-index:3;background:rgba(255,255,255,.92);border-radius:9px;padding:4px;display:grid;place-items:center;box-shadow:0 1px 4px rgba(13,42,92,.25);cursor:pointer}
+.gpick input{width:22px;height:22px;margin:0;accent-color:var(--team);cursor:pointer}
+.gcell.on .gcard{outline:3px solid var(--team);outline-offset:-2px}
+.selbar{position:sticky;top:8px;z-index:4;display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--team);color:#fff;border-radius:12px;padding:10px 14px;box-shadow:0 6px 18px rgba(13,42,92,.25)}
+.selbar b{font-family:var(--display);font-size:20px;letter-spacing:.02em}
+.selbar .sp{flex:1}
+.selbar .btn.ghost{background:rgba(255,255,255,.16);color:#fff}
 .gcard{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#eef2fa;padding:0;display:block;width:100%;text-align:left}
 .gcard img{width:100%;aspect-ratio:1/1;object-fit:cover;display:block;background:#dde4f0}
 .gcard .meta{display:block;padding:8px 10px 10px;background:#fff}
@@ -370,6 +378,11 @@ async function mockApi(action, p){
   }
   if(action === "status") return {open: set.open !== false, locked: set.locked || []};
   if(action === "galleryList") return {items: s.gallery || []};
+  if(action === "galleryFetch"){
+    const it = (s.gallery || []).find(x => x.id === p.id);
+    if(!it) throw new Error("That item no longer exists.");
+    return {name: it.name || "file", data: (it.dataUrl || "").split(",")[1] || ""};
+  }
   if(action === "galleryUpload"){
     const m = /^data:([\w.+-]+\/[\w.+-]+);base64,/.exec(p.data || "");
     if(!m) throw new Error("That file could not be read.");
@@ -414,7 +427,7 @@ const state = {
   status: {},   // teamId -> {open, locked:[sportId]}
   form: null, submitted: null,
   super: false, sAuth: null, sData: null, sFilter: "", sQuery: "",
-  gal: {items:null, team:"", sport:"", kind:"", open:false, files:[], busy:false, at:-1, msg:""}
+  gal: {items:null, team:"", sport:"", kind:"", open:false, files:[], busy:false, at:-1, msg:"", sel:new Set()}
 };
 function freshForm(){ return {team:"", sports:new Set(), photo:"", hasInk:false}; }
 
@@ -994,6 +1007,7 @@ function galCreds(it){
 async function loadGallery(force){
   if(state.gal.items && !force) return;
   const r = await api("galleryList", {});
+  state.gal.sel = new Set();
   state.gal.items = (r.items || []).sort((a,b) => String(b.ts||"").localeCompare(String(a.ts||"")));
 }
 function galShown(){
@@ -1019,23 +1033,34 @@ function renderEventGallery(){
         </div>
         <div style="display:flex;gap:8px;align-items:center">
           <span class="empty" style="padding:0">${shown.length}${shown.length!==total?` of ${total}`:""} item${shown.length===1?"":"s"}</span>
+          <button class="btn ghost sm" id="gAll" ${shown.length?"":"disabled"}>Select all shown</button>
           <button class="btn ghost sm" id="gRefresh">↻ Refresh</button>
           <button class="btn sm" id="gAdd">＋ Add photos / videos</button>
         </div>
       </div>
+      ${g.sel.size ? `<div class="selbar"><b>${g.sel.size}</b> selected${selBytes()?` · ${mbs(selBytes())}`:""}
+        <span class="sp"></span>
+        <button class="btn sm" id="gZip" style="background:#fff;color:var(--team)">Download ${g.sel.size} as ZIP</button>
+        <button class="btn ghost sm" id="gClear">Clear</button></div>` : ""}
       <div id="gmsg2"></div>
       ${shown.length ? `<div class="ggrid">${shown.map((it, i) => `
+        <div class="gcell ${g.sel.has(it.id)?"on":""}">
+        <label class="gpick" title="Select for download"><input type="checkbox" data-gsel="${esc(it.id)}" ${g.sel.has(it.id)?"checked":""} aria-label="Select ${esc(it.caption || it.name || "this item")}"></label>
         <button class="gcard" data-gopen="${i}">
           <img loading="lazy" alt="${it.kind === "video" ? "" : esc(it.caption || it.name || "Event photo")}" src="${galThumb(it, 400)}" onerror="galRetry(this)">
           ${it.kind === "video" ? `<span class="gplay">▶</span>` : ""}
           <span class="gtags"><span class="gtag" style="background:${it.team ? teamOf(it.team).color : "#0d2a5c"}">${esc(galLabel(it))}</span>${it.sport ? `<span class="gtag" style="background:${sportOf(it.sport).color}">${esc(galSport(it))}</span>` : ""}</span>
           <span class="meta"><b>${esc(it.caption || it.name || "Untitled")}</b><span>${it.uploader ? esc(it.uploader) + " · " : ""}${esc(fmtDate(it.ts))}</span></span>
-        </button>`).join("")}</div>`
+        </button></div>`).join("")}</div>`
         : `<p class="empty">${total ? "Nothing matches these filters yet." : "No photos or videos yet — be the first to add some from the day."}</p>`}
     </div>`;
   $("#gTeam").onchange = e => { g.team = e.target.value; render(); };
   $("#gSport").onchange = e => { g.sport = e.target.value; render(); };
   $("#gRefresh").onclick = () => { state.gal.items = null; render(); };
+  $("#gAll").onclick = () => { const all = shown.every(it => g.sel.has(it.id));
+    shown.forEach(it => all ? g.sel.delete(it.id) : g.sel.add(it.id)); render(); };
+  if($("#gClear")) $("#gClear").onclick = () => { g.sel.clear(); render(); };
+  if($("#gZip")) $("#gZip").onclick = e => downloadSelected(e.target);
   $("#gAdd").onclick = () => { g.open = !g.open; if(!g.open) g.msg = ""; renderUploader(); if(g.open) $("#gupBox").scrollIntoView({behavior:"smooth", block:"nearest"}); };
   renderUploader();
 }
@@ -1086,9 +1111,12 @@ function renderUploader(){
       if(f.status !== "Ready") continue;
       f.status = "Uploading…"; f.cls = "go"; paintList();
       try{
-        const data = f.file.type.startsWith("image/") ? await shrinkImage(f.file) : await readData(f.file);
+        const isImg = f.file.type.startsWith("image/");
+        const data = isImg ? await shrinkImage(f.file) : await readData(f.file);
         if(data.length > 34000000) throw new Error("too large after encoding");
-        await api("galleryUpload", {data, team, sport, uploader:who, caption:cap, name:f.file.name});
+        // a re-encoded photo is a JPEG whatever the original was called
+        const name = isImg && data.startsWith("data:image/jpeg") ? f.file.name.replace(/\.[^.]+$/, "") + ".jpg" : f.file.name;
+        await api("galleryUpload", {data, team, sport, uploader:who, caption:cap, name});
         f.status = "Added"; f.cls = "ok"; done++;
       }catch(err){ f.status = String(err.message || err).slice(0, 60); f.cls = "bad"; failed++; }
       paintList();
@@ -1120,6 +1148,76 @@ function shrinkImage(file, max = 1800, q = 0.82){
     img.src = url;
   });
 }
+/* ---- bulk download: fetch the chosen files and build one ZIP in the browser ---- */
+const ZIP_CAP = 150 * 1024 * 1024;
+function selBytes(){ return (state.gal.items || []).filter(it => state.gal.sel.has(it.id)).reduce((n, it) => n + (it.size || 0), 0); }
+const CRC_TABLE = (() => { const t = new Uint32Array(256);
+  for(let i = 0; i < 256; i++){ let c = i; for(let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); t[i] = c >>> 0; }
+  return t; })();
+function crc32(b){ let c = 0xFFFFFFFF; for(let i = 0; i < b.length; i++) c = CRC_TABLE[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function b64Bytes(b64){ const bin = atob(b64), a = new Uint8Array(bin.length); for(let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; }
+// A "stored" zip (no compression): photos and videos are already compressed.
+function makeZip(entries){
+  const enc = new TextEncoder(), body = [], dir = [], d = new Date();
+  const time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+  const date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  let offset = 0;
+  for(const e of entries){
+    const name = enc.encode(e.name), crc = crc32(e.bytes), n = e.bytes.length;
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+    h.setUint16(10, time, true); h.setUint16(12, date, true);
+    h.setUint32(14, crc, true); h.setUint32(18, n, true); h.setUint32(22, n, true);
+    h.setUint16(26, name.length, true); h.setUint16(28, 0, true);
+    body.push(new Uint8Array(h.buffer), name, e.bytes);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true);
+    c.setUint16(10, 0, true); c.setUint16(12, time, true); c.setUint16(14, date, true);
+    c.setUint32(16, crc, true); c.setUint32(20, n, true); c.setUint32(24, n, true);
+    c.setUint16(28, name.length, true); c.setUint16(30, 0, true); c.setUint16(32, 0, true);
+    c.setUint16(34, 0, true); c.setUint16(36, 0, true); c.setUint32(38, 0, true); c.setUint32(42, offset, true);
+    dir.push(new Uint8Array(c.buffer), name);
+    offset += 30 + name.length + n;
+  }
+  const dirSize = dir.reduce((n, p) => n + p.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(4, 0, true); end.setUint16(6, 0, true);
+  end.setUint16(8, entries.length, true); end.setUint16(10, entries.length, true);
+  end.setUint32(12, dirSize, true); end.setUint32(16, offset, true); end.setUint16(20, 0, true);
+  return new Blob(body.concat(dir, [new Uint8Array(end.buffer)]), {type:"application/zip"});
+}
+const zipSafe = s => String(s || "").replace(/[\\/\\\\:*?"<>|\u0000-\u001f]+/g, "-").replace(/^\.+/, "").slice(0, 80) || "file";
+async function downloadSelected(btn){
+  const g = state.gal, picked = (g.items || []).filter(it => g.sel.has(it.id)), msg = $("#gmsg2");
+  if(!picked.length) return;
+  const known = picked.reduce((n, it) => n + (it.size || 0), 0);
+  if(known > ZIP_CAP){ msg.innerHTML = `<div class="msg err">That is ${mbs(known)} in one go. Please select under ${ZIP_CAP/1048576} MB at a time.</div>`; return; }
+  btn.disabled = true;
+  const entries = [], used = {};
+  try{
+    for(let i = 0; i < picked.length; i++){
+      const it = picked[i];
+      msg.innerHTML = `<div class="msg info">Preparing ${i+1} of ${picked.length}…</div>`;
+      let bytes, name = it.name || "file";
+      if(it.dataUrl){ bytes = b64Bytes(it.dataUrl.split(",")[1]); }
+      else { const r = await api("galleryFetch", {id: it.id}); bytes = b64Bytes(r.data); name = r.name || name; }
+      let path = `${zipSafe(galLabel(it))}/${zipSafe(galSport(it))}/${zipSafe(name)}`;
+      if(used[path]){ const dot = path.lastIndexOf("."), k = ++used[path];
+        path = dot > 0 ? `${path.slice(0,dot)} (${k})${path.slice(dot)}` : `${path} (${k})`; }
+      else used[path] = 1;
+      entries.push({name: path, bytes});
+    }
+    msg.innerHTML = `<div class="msg info">Building the ZIP…</div>`;
+    const url = URL.createObjectURL(makeZip(entries)), a = document.createElement("a");
+    a.href = url; a.download = `UnityGames_Gallery_${entries.length}_items.zip`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+    msg.innerHTML = `<div class="msg ok">${entries.length} file${entries.length===1?"":"s"} downloaded as a ZIP, in folders by team and sport.</div>`;
+  }catch(err){
+    msg.innerHTML = `<div class="msg err">Could not build the ZIP: ${esc(err.message)}${entries.length?` (${entries.length} of ${picked.length} were ready)`:""}</div>`;
+  }
+  btn.disabled = false;
+}
+
 // Drive needs a moment to render a thumbnail for a file just uploaded.
 function galRetry(img){
   const n = +(img.dataset.try || 0);
@@ -1263,12 +1361,18 @@ function savePdf(canvases, filename){
 
 /* ================= events ================= */
 document.addEventListener("click", async e => {
-  const el = e.target.closest("[data-view],[data-atab],[data-open],[data-pdf],[data-oaths],[data-oath],[data-edit],[data-gkind],[data-gopen]"); if(!el) return;
+  const el = e.target.closest("[data-view],[data-atab],[data-open],[data-pdf],[data-oaths],[data-oath],[data-edit],[data-gkind],[data-gopen],[data-gsel]"); if(!el) return;
   if(el.dataset.view) setView(el.dataset.view);
   else if(el.dataset.atab){ state.atab = el.dataset.atab; render(); }
   else if(el.dataset.open) openPlayer(el.dataset.open);
   else if(el.dataset.edit) editPlayer(el.dataset.edit);
   else if(el.dataset.gkind !== undefined){ state.gal.kind = el.dataset.gkind; render(); }
+  else if(el.dataset.gsel !== undefined){
+    const id = el.dataset.gsel, on = state.gal.sel.has(id);
+    on ? state.gal.sel.delete(id) : state.gal.sel.add(id);
+    el.checked = !on; el.closest(".gcell").classList.toggle("on", !on);
+    render();
+  }
   else if(el.dataset.gopen) openViewer(+el.dataset.gopen);
   else if(el.dataset.pdf || el.dataset.oaths || el.dataset.oath){
     const t = teamOf(state.team), d = state.data[t.id], label = el.textContent; el.disabled = true; el.textContent = "Preparing…";
