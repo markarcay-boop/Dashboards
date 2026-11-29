@@ -485,6 +485,7 @@ function ctxTeam(){
 }
 function renderTabs(){
   const cur = ctxTeam();
+  $("#tabs").style.gridTemplateColumns = `repeat(${TEAMS.length},minmax(0,1fr))`;
   $("#tabs").innerHTML = TEAMS.map(t => `<div class="tab" style="--c:${t.color}" aria-current="${!!cur && cur.id === t.id}">${esc(t.name)}</div>`).join("");
   $("#tabNote").innerHTML = state.super ? "All teams"
     : state.view === "gallery" ? (cur ? `Showing <b>Team ${esc(cur.name)}</b> photos and videos` : "Event photos and videos from every team")
@@ -1170,7 +1171,7 @@ async function superPdf(d){
   const done = () => { footer(x, stamp, `Page ${pages.length+1}`); pages.push(toJpg(pg.c)); };
   const next = async () => { done(); pg = await newPage(ALL, "ALL TEAMS — PLAYERS REPORT", sub); x = pg.x; y = 262; };
   // summary tiles
-  const tiles = [{name:"All teams", color:ALL.color, n:d.length}, ...TEAMS.map(t => ({name:t.name, color:t.color, n:count(t.id)}))], TW = (PW-120-5*16)/6;
+  const tiles = [{name:"All teams", color:ALL.color, n:d.length}, ...TEAMS.map(t => ({name:t.name, color:t.color, n:count(t.id)}))], TW = (PW-120-TEAMS.length*16)/(TEAMS.length+1);
   tiles.forEach((t, i) => { const X = 60 + i*(TW+16); x.strokeStyle = "#dfe5f0"; x.lineWidth = 2; roundRect(x, X, y, TW, 118, 12); x.stroke(); x.fillStyle = t.color; x.fillRect(X+12, y, TW-24, 6);
     x.fillStyle = "#5b6780"; x.font = `bold 18px ${FONT}`; x.fillText(fitText(x, t.name.toUpperCase(), TW-24), X+14, y+38); x.fillStyle = "#14213d"; x.font = `bold 50px ${FONT}`; x.fillText(String(t.n), X+14, y+96); });
   y += 166; x.fillStyle = "#0d2a5c"; x.font = `bold 26px ${FONT}`; x.fillText("PLAYERS PER TEAM", 60, y); y += 22;
