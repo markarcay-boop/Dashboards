@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>District Jerseys · Order Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --accent:#FFD60A; --accent-ink:#0c1018; --accent-soft:rgba(255,214,10,.12);
+    --bg:#0c1018; --panel:#141a25; --panel2:#1b2230; --line:#2a3344; --text:#eef1f6; --muted:#9aa4b5;
+    --ok:#3ecf8e; --warn:#ffb648; --err:#ff6b6b; --yellow:#FFD60A; --r:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--text);line-height:1.45;min-height:100vh;
+    background:radial-gradient(900px 500px at 10% -10%, var(--accent-soft), transparent 60%),radial-gradient(700px 420px at 100% 0%, rgba(255,214,10,.06), transparent 60%),var(--bg)}
+  .wrap{max-width:1240px;margin:0 auto;padding:26px 20px 60px}
+  .gone{display:none !important}
+
+  header.top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+  .logo{width:56px;height:62px;flex:0 0 auto}
+  .logo svg{width:100%;height:100%}
+  .titles{flex:1;min-width:240px}
+  .titles h1{margin:0;font-family:Oswald;font-weight:700;font-size:30px;letter-spacing:1.5px;text-transform:uppercase}
+  .titles p{margin:2px 0 0;color:var(--muted);font-size:14px}
+  .status{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:8px}
+  .dot{width:8px;height:8px;border-radius:50%;background:#556}
+  .dot.live{background:var(--ok);box-shadow:0 0 0 3px rgba(62,207,142,.2)}
+  .dot.off{background:var(--warn)}
+  a.adminlink{color:var(--muted);font-size:13px;text-decoration:none;border:1px solid var(--line);padding:8px 12px;border-radius:10px}
+  a.adminlink:hover{border-color:var(--accent);color:var(--text)}
+
+  .countdown{text-align:center;margin:0 auto 22px;padding:16px 20px 18px;border-radius:var(--r);
+    background:linear-gradient(180deg, rgba(255,214,10,.08), rgba(255,214,10,.02)), var(--panel);border:1px solid rgba(255,214,10,.35)}
+  .cd-label{color:var(--yellow);font:600 13px Inter;letter-spacing:2.5px;text-transform:uppercase}
+  .cd-units{display:flex;justify-content:center;gap:14px;margin:10px 0 8px;flex-wrap:wrap}
+  .cd-u{min-width:80px;padding:10px 8px;border-radius:12px;background:rgba(0,0,0,.25);border:1px solid rgba(255,214,10,.2)}
+  .cd-u b{display:block;font-family:Oswald;font-weight:700;font-size:40px;line-height:1;color:var(--yellow);font-variant-numeric:tabular-nums}
+  .cd-u span{display:block;margin-top:5px;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--yellow);opacity:.8}
+  .cd-date{color:var(--yellow);font-size:14px;font-weight:500}
+  .countdown.closed .cd-units{display:none}
+  .cd-closed{display:none;font-family:Oswald;font-size:28px;font-weight:700;color:var(--yellow);letter-spacing:1.5px;margin:6px 0 4px;text-transform:uppercase}
+  .countdown.closed .cd-closed{display:block}
+  @media (max-width:560px){.cd-u{min-width:62px}.cd-u b{font-size:30px}}
+
+  /* Cluster picker */
+  .pick h2{font-family:Oswald;font-size:24px;letter-spacing:1.5px;text-transform:uppercase;margin:6px 0 4px;text-align:center}
+  .pick p.sub{color:var(--muted);text-align:center;margin:0 0 20px}
+  .clusters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+  @media (max-width:900px){.clusters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .ccard{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;padding:22px 14px 18px;border-radius:18px;cursor:pointer;
+    background:var(--panel);border:2px solid var(--line);color:var(--text);font:inherit;transition:transform .15s,border-color .15s,box-shadow .15s;overflow:hidden}
+  .ccard::before{content:"";position:absolute;inset:0 0 auto 0;height:6px;background:var(--c)}
+  .ccard:hover,.ccard:focus-visible{transform:translateY(-3px);border-color:var(--c);box-shadow:0 14px 34px -12px var(--c);outline:none}
+  .ccard svg{width:110px;height:110px;filter:drop-shadow(0 10px 18px rgba(0,0,0,.45))}
+  .ccard b{font-family:Oswald;font-size:24px;letter-spacing:1.5px;text-transform:uppercase}
+  .ccard .cc-color{font-size:13px;font-weight:600;color:var(--c2)}
+  .ccard .cc-count{font-size:12.5px;color:var(--muted)}
+
+  /* Cluster page */
+  .cbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px;padding:12px 14px;border-radius:14px;background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--accent)}
+  .cbar .back{border:1px solid var(--line);background:transparent;color:var(--text);font:600 13px Inter;padding:8px 12px;border-radius:9px;cursor:pointer}
+  .cbar .back:hover{border-color:var(--accent)}
+  .cbadge{display:inline-flex;align-items:center;gap:10px;font-family:Oswald;font-size:22px;letter-spacing:1.5px;text-transform:uppercase}
+  .cbadge i{width:18px;height:18px;border-radius:5px;background:var(--accent);border:1px solid rgba(255,255,255,.4)}
+  .cbar .hint{color:var(--muted);font-size:13px;margin-left:auto}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:22px;align-items:start}
+  @media (max-width:940px){.grid{grid-template-columns:1fr}.cbar .hint{margin-left:0}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:20px}
+  .card h2{margin:0 0 4px;font-family:Oswald;font-weight:600;font-size:19px;letter-spacing:1.2px;text-transform:uppercase}
+  .card .sub{color:var(--muted);font-size:13px;margin:0 0 14px}
+  .sticky{position:sticky;top:16px;display:flex;flex-direction:column;gap:18px}
+  @media (max-width:940px){.sticky{position:static}}
+  .tabs{display:flex;gap:6px;background:var(--panel2);padding:4px;border-radius:10px;margin-bottom:12px;flex-wrap:wrap}
+  .tabs button{flex:1;border:0;background:transparent;color:var(--muted);font:600 12.5px Inter;padding:9px 8px;border-radius:7px;cursor:pointer;min-width:90px}
+  .tabs button.on{background:var(--accent);color:var(--accent-ink)}
+  .design{border-radius:12px;border:1px solid var(--line);overflow:hidden;background:#0a0d14;min-height:180px;display:grid;place-items:center}
+  .design img{width:100%;display:block;cursor:zoom-in}
+  .design .soon{display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px;text-align:center;color:var(--muted);font-size:13px}
+  .design .soon svg{width:170px}
+  .design .soon b{color:var(--text);font-family:Oswald;letter-spacing:1px;font-size:16px;text-transform:uppercase}
+  .live{display:grid;grid-template-columns:200px 1fr;gap:18px;align-items:center}
+  @media (max-width:520px){.live{grid-template-columns:1fr}}
+  .live .svgbox svg{width:100%;max-width:220px;margin:0 auto;display:block;filter:drop-shadow(0 12px 22px rgba(0,0,0,.45))}
+  dl.sum{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px}
+  dl.sum dt{color:var(--muted)} dl.sum dd{margin:0;font-weight:600}
+  .prices{display:flex;flex-direction:column;gap:8px}
+  .pr{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:11px 14px}
+  .pr span{font-weight:600;font-size:14px;display:flex;flex-direction:column}
+  .pr span small{font-weight:400;color:var(--muted);font-size:12px}
+  .pr b{font-family:Oswald;font-weight:700;font-size:24px;white-space:nowrap}
+  .pr b small{font-size:13px;color:var(--muted);font-family:Inter;font-weight:600;margin-left:2px}
+  .pr.on{outline:2px solid var(--accent);outline-offset:1px}
+  .yourprice{margin-top:12px;font-size:15px;color:var(--muted);text-align:right}
+  .yourprice b{font-family:Oswald;font-size:22px;color:#fff;margin-left:6px}
+
+  form{display:flex;flex-direction:column;gap:18px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media (max-width:560px){.row{grid-template-columns:1fr}}
+  .f{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:#d7dce6}
+  .f small{font-weight:400;color:var(--muted)}
+  .req{color:var(--accent)}
+  html[data-cluster="C"] .req{color:#fff}
+  input[type=text],input[type=password],select,textarea{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--text);padding:11px 12px;border-radius:10px;font:500 15px Inter;outline:none}
+  textarea{resize:vertical;min-height:60px}
+  input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  input:disabled{opacity:.45}
+  input.jersey{font-family:Oswald;font-weight:600;letter-spacing:2px;text-transform:uppercase;font-size:17px}
+  fieldset{border:0;margin:0;padding:0;min-width:0}
+  fieldset legend{font-size:13px;font-weight:600;color:#d7dce6;margin-bottom:8px;padding:0}
+  fieldset.disabled{opacity:.4;pointer-events:none}
+  .seg{display:flex;gap:8px;flex-wrap:wrap}
+  .tick{position:relative;flex:1;min-width:140px;display:flex;align-items:center;gap:10px;background:var(--panel2);border:1.5px solid var(--line);border-radius:11px;padding:12px 13px;cursor:pointer;user-select:none}
+  .tick:hover{border-color:#3d4860}
+  .tick input{position:absolute;opacity:0;pointer-events:none}
+  .box{width:22px;height:22px;flex:0 0 22px;border-radius:6px;border:2px solid #4a5670;display:grid;place-items:center}
+  .box svg{width:14px;height:14px;opacity:0}
+  .tick .t{display:flex;flex-direction:column;line-height:1.2}
+  .tick .t b{font-size:14px} .tick .t small{font-size:12px;color:var(--muted)}
+  .tick.checked{border-color:var(--accent);background:var(--accent-soft)}
+  .tick.checked .box{background:var(--accent);border-color:var(--accent)}
+  .tick.checked .box svg{opacity:1}
+  .tick.checked .box svg path{stroke:var(--accent-ink)}
+  .switch{display:flex;align-items:center;gap:10px;font-size:14px;cursor:pointer;user-select:none}
+  .switch input{position:absolute;opacity:0}
+  .switch .trk{width:42px;height:24px;border-radius:20px;background:#384258;position:relative;flex:0 0 42px}
+  .switch .trk::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
+  .switch input:checked + .trk{background:var(--accent)}
+  .switch input:checked + .trk::after{left:21px;background:var(--accent-ink)}
+  .sizes{display:flex;flex-direction:column;gap:12px;background:rgba(255,255,255,.02);border:1px dashed var(--line);border-radius:12px;padding:14px}
+  .sizechips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{border:1.5px solid var(--line);background:var(--panel2);color:var(--text);font:600 13px Inter;min-width:48px;padding:8px 10px;border-radius:9px;cursor:pointer}
+  .chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .sizehead{font-size:13px;font-weight:600;color:#d7dce6;margin-bottom:6px}
+  .proofdrop{display:flex;align-items:center;gap:10px;cursor:pointer;background:var(--panel2);border:1.5px dashed #46526a;border-radius:11px;padding:13px 14px;color:#d7dce6;font-weight:600;font-size:14px}
+  .proofdrop:hover{border-color:var(--accent)}
+  .proofdrop.has{border-style:solid;border-color:rgba(62,207,142,.6);color:var(--ok)}
+  .proofdrop input{position:absolute;opacity:0;width:1px;height:1px}
+  .proofdrop svg{width:20px;height:20px;flex:0 0 20px}
+  .proofprev{display:block;max-width:100%;max-height:220px;border-radius:10px;border:1px solid var(--line);margin-top:8px}
+  .msg{font-size:13px;padding:10px 12px;border-radius:10px;display:none}
+  .msg.show{display:block}
+  .msg.err{background:rgba(255,107,107,.12);color:#ffb3b3;border:1px solid rgba(255,107,107,.35)}
+  .msg.warn{background:rgba(255,182,72,.12);color:#ffd59a;border:1px solid rgba(255,182,72,.35)}
+  .msg.ok{background:rgba(62,207,142,.12);color:#a6f0cd;border:1px solid rgba(62,207,142,.35)}
+  .fielderr{color:#ff9a9a;font-size:12px;font-weight:500;display:none}
+  .invalid .fielderr{display:block}
+  .invalid input,.invalid select{border-color:var(--err)}
+  .invalid .tick{border-color:rgba(255,107,107,.5)}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .btn{border:0;border-radius:11px;padding:13px 20px;font:700 15px Inter;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+  .btn.primary{background:var(--accent);color:var(--accent-ink);box-shadow:0 8px 20px -6px var(--accent)}
+  .btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+  .btn.sm{padding:7px 11px;font-size:12.5px;border-radius:8px}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .closedbox{text-align:center;padding:26px 16px;border:1px dashed rgba(255,214,10,.4);border-radius:12px;color:var(--yellow);font-weight:600}
+  .note{font-size:12.5px;color:var(--muted);border-left:3px solid var(--accent);padding:4px 0 4px 10px}
+
+  /* Team list */
+  .roster{margin-top:22px}
+  .rsearch{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 16px}
+  .rs-input{position:relative;flex:1 1 260px;max-width:420px}
+  .rs-input svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--muted)}
+  .rs-input input{padding-left:38px}
+  .rs-count{font-size:12.5px;color:var(--muted);margin-left:auto}
+  .stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+  .stat{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:10px 14px;min-width:110px}
+  .stat b{display:block;font-family:Oswald;font-size:24px;font-weight:600}
+  .stat span{font-size:12px;color:var(--muted)}
+  .players{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+  .player{background:linear-gradient(160deg, var(--accent-soft), transparent 55%), var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;gap:12px;align-items:flex-start;position:relative}
+  .player.mine{border-color:var(--accent)}
+  .num{font-family:Oswald;font-weight:700;font-size:28px;line-height:1;color:var(--accent-ink);background:var(--accent);border-radius:10px;min-width:54px;height:54px;display:grid;place-items:center;flex:0 0 auto}
+  .pinfo{min-width:0;flex:1}
+  .pinfo .jn{font-family:Oswald;font-weight:600;letter-spacing:1.5px;font-size:17px;text-transform:uppercase;overflow-wrap:anywhere}
+  .pinfo .fn{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+  .tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+  .tag{font-size:11px;font-weight:600;padding:3px 7px;border-radius:6px;background:rgba(255,255,255,.07);color:#d7dce6}
+  .tag.paid{background:rgba(62,207,142,.15);color:var(--ok)}
+  .pact{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+  .mineflag{position:absolute;top:8px;right:10px;font-size:10.5px;font-weight:700;letter-spacing:1px;color:var(--accent);text-transform:uppercase}
+  html[data-cluster="C"] .mineflag{color:#fff}
+  .empty{grid-column:1/-1;color:var(--muted);text-align:center;padding:28px 10px;border:1px dashed var(--line);border-radius:12px}
+  mark.hl{background:rgba(255,214,10,.35);color:inherit;border-radius:3px;padding:0 1px}
+
+  .modal{position:fixed;inset:0;background:rgba(5,8,12,.8);display:none;align-items:center;justify-content:center;z-index:60;padding:20px}
+  .modal.show{display:flex}
+  .modal .card{max-width:440px;width:100%}
+  .lb{position:fixed;inset:0;background:rgba(5,8,12,.92);display:none;align-items:center;justify-content:center;z-index:70;padding:20px;cursor:zoom-out}
+  .lb.show{display:flex}
+  .lb img{max-width:100%;max-height:100%;border-radius:12px}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);opacity:0;background:#1f2838;border:1px solid var(--line);padding:11px 16px;border-radius:11px;font-size:14px;font-weight:600;transition:all .2s;z-index:80;pointer-events:none}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  footer{margin-top:30px;text-align:center;color:#5f6a7d;font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="logo" id="logo"></div>
+    <div class="titles">
+      <h1>District Jerseys</h1>
+      <p>Choose your cluster, then fill in your jersey details. You can come back with your PIN to change your sizes.</p>
+    </div>
+    <div class="status"><span class="dot" id="dot"></span><span id="statusTxt">Connecting…</span></div>
+    <a class="adminlink" href="admin.html">Admin login</a>
+  </header>
+
+  <section class="countdown gone" id="countdown" aria-live="polite">
+    <div class="cd-label" id="cdLabel">Time left to submit your details</div>
+    <div class="cd-units">
+      <div class="cd-u"><b id="cdD">--</b><span>Days</span></div>
+      <div class="cd-u"><b id="cdH">--</b><span>Hours</span></div>
+      <div class="cd-u"><b id="cdM">--</b><span>Minutes</span></div>
+      <div class="cd-u"><b id="cdS">--</b><span>Seconds</span></div>
+    </div>
+    <div class="cd-closed">Submissions are closed</div>
+    <div class="cd-date" id="cdDate"></div>
+  </section>
+
+  <!-- STEP 1: choose cluster -->
+  <section class="pick" id="pickView">
+    <h2>Which cluster do you belong to?</h2>
+    <p class="sub">Each cluster has its own jersey colour. Pick yours to see its design and register.</p>
+    <div class="clusters" id="clusterCards"></div>
+  </section>
+
+  <!-- STEP 2: cluster page -->
+  <section id="clusterView" class="gone">
+    <div class="cbar">
+      <button type="button" class="back" id="backBtn">← Change cluster</button>
+      <span class="cbadge"><i></i><span id="cName">Cluster</span></span>
+      <span class="hint">Registered in the wrong cluster? Your cluster's team admin can move your entry.</span>
+    </div>
+
+    <div class="grid">
+      <div class="sticky">
+        <section class="card">
+          <h2>Jersey design</h2>
+          <p class="sub" id="designSub">Tap the image to view it full size.</p>
+          <div class="tabs" id="designTabs"></div>
+          <div class="design" id="designBox"></div>
+        </section>
+        <section class="card">
+          <h2>Your kit, live</h2>
+          <p class="sub">Back view in your cluster's colours. Updates as you type.</p>
+          <div class="live"><div class="svgbox" id="kitSvg"></div><dl class="sum" id="sumList"></dl></div>
+        </section>
+        <section class="card">
+          <h2>Prices</h2>
+          <p class="sub">Per player, in UAE dirhams. Sleeves don't change the price.</p>
+          <div class="prices" id="priceList"></div>
+          <div class="yourprice" id="yourPrice">Your total: <b>—</b></div>
+        </section>
+      </div>
+
+      <section class="card">
+        <h2 id="formTitle">Your details</h2>
+        <p class="sub">Fields marked <span class="req">*</span> are required.</p>
+        <div class="closedbox gone" id="closedBox">The deadline has passed, so new entries and changes are closed. You can still upload your payment proof from the team list below.</div>
+        <form id="f" novalidate>
+          <div class="row">
+            <label class="f" id="w_fullName"><span>Full name <span class="req">*</span></span>
+              <input type="text" id="fullName" maxlength="60" autocomplete="name" placeholder="e.g. Juan Dela Cruz">
+              <span class="fielderr">Please enter your full name.</span>
+            </label>
+            <fieldset id="w_sex"><legend>Sex <span class="req">*</span></legend>
+              <div class="seg" data-group="sex">
+                <label class="tick" style="min-width:110px"><input type="radio" name="sex" value="Male"><span class="box"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg></span><span class="t"><b>Male</b></span></label>
+                <label class="tick" style="min-width:110px"><input type="radio" name="sex" value="Female"><span class="box"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg></span><span class="t"><b>Female</b></span></label>
+              </div>
+              <span class="fielderr">Please choose one.</span>
+            </fieldset>
+          </div>
+
+          <fieldset id="w_style"><legend>Kit style <span class="req">*</span> <small style="font-weight:400;color:var(--muted)">(set from your sex, you can change it)</small></legend>
+            <div class="seg" data-group="style">
+              <label class="tick"><input type="radio" name="style" value="basketball"><span class="box"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg></span><span class="t"><b>Basketball</b><small>Long shorts</small></span></label>
+              <label class="tick"><input type="radio" name="style" value="volleyball"><span class="box"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg></span><span class="t"><b>Volleyball (Women's)</b><small>Women's cut</small></span></label>
+              <label class="tick"><input type="radio" name="style" value="volleyball_men"><span class="box"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg></span><span class="t"><b>Volleyball (Men's) / Badminton</b><small>Same design for both</small></span></label>
+            </div>
+            <span class="fielderr">Please choose a kit style.</span>
+          </fieldset>
+
+          <fieldset id="w_items"><legend>What are you ordering? <span class="req">*</span></legend>
+            <div class="seg" data-group="items">
+              <label class="tick"><input type="radio" name="items" value="upper"><span class="box"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg></span><span class="t"><b>Upper jersey only</b><small id="pUpper"></small></span></label>
+              <label class="tick"><input type="radio" name="items" value="full"><span class="box"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg></span><span class="t"><b>Full jersey</b><small id="pFull"></small></span></label>
+            </div>
+            <span class="fielderr">Please choose what you're ordering.</span>
+          </fieldset>
+
+          <fieldset id="w_sleeves"><legend>Upper jersey sleeves <span class="req">*</span></legend>
+            <div class="seg" data-group="sleeves">
+              <label class="tick"><input type="radio" name="sleeves" value="with"><span class="box"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg></span><span class="t"><b>With sleeves</b><small>Short sleeves</small></span></label>
+              <label class="tick"><input type="radio" name="sleeves" value="without"><span class="box"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg></span><span class="t"><b>Without sleeves</b><small>Sleeveless</small></span></label>
+            </div>
+            <span class="fielderr">Please choose with or without sleeves.</span>
+          </fieldset>
+
+          <div class="row">
+            <label class="f" id="w_jerseyName"><span>Name on jersey <span class="req">*</span></span>
+              <input type="text" id="jerseyName" class="jersey" maxlength="14" placeholder="NAME">
+              <small>Up to 14 characters. Printed above the number.</small>
+              <span class="fielderr">Please enter the name to print.</span>
+            </label>
+            <label class="f" id="w_jerseyNumber"><span>Number on jersey <span class="req">*</span></span>
+              <input type="text" id="jerseyNumber" class="jersey" inputmode="numeric" maxlength="2" placeholder="00">
+              <small>0 to 99. "00" is allowed.</small>
+              <span class="fielderr">Enter a number from 0 to 99.</span>
+            </label>
+          </div>
+          <div class="msg warn" id="numTaken"></div>
+
+          <fieldset id="w_pockets"><legend>Shorts pockets <span class="req">*</span></legend>
+            <div class="seg" data-group="pockets">
+              <label class="tick"><input type="radio" name="pockets" value="with"><span class="box"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg></span><span class="t"><b>With pockets</b><small id="pPockets"></small></span></label>
+              <label class="tick"><input type="radio" name="pockets" value="without"><span class="box"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg></span><span class="t"><b>Without pockets</b></span></label>
+            </div>
+            <span class="fielderr">Please choose pockets or no pockets.</span>
+          </fieldset>
+
+          <div class="sizes" id="w_sizes">
+            <label class="switch" id="diffWrap"><input type="checkbox" id="diffSize"><span class="trk"></span><span>Different size for jersey and shorts</span></label>
+            <div id="sizeOne"><div class="sizehead" id="sizeOneLbl">Size <span class="req">*</span></div><div class="sizechips" data-size="one"></div></div>
+            <div id="sizeUpper" class="gone"><div class="sizehead">Jersey size <span class="req">*</span></div><div class="sizechips" data-size="upper"></div></div>
+            <div id="sizeShorts" class="gone"><div class="sizehead">Shorts size <span class="req">*</span></div><div class="sizechips" data-size="shorts"></div></div>
+            <span class="fielderr" id="sizeErr" style="display:none">Please pick a size.</span>
+          </div>
+
+          <label class="f"><span>Notes <small>(optional, e.g. "kids size, 9 years old")</small></span>
+            <textarea id="notes" maxlength="200"></textarea>
+          </label>
+
+          <div class="f" id="w_proof">
+            <span>Proof of payment <small>(optional: screenshot or photo of your transfer)</small></span>
+            <label class="proofdrop"><input type="file" id="proofFile" accept="image/*,application/pdf">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+              <span id="proofLbl">Attach screenshot or photo</span></label>
+            <img id="proofPrev" class="proofprev gone" alt="Proof preview">
+            <small>Once your proof is uploaded, your entry is marked as Paid.</small>
+          </div>
+
+          <label class="f" id="w_pin"><span>Edit PIN <span class="req">*</span></span>
+            <input type="text" id="pin" class="jersey" inputmode="numeric" maxlength="6" placeholder="4 to 6 digits" autocomplete="off">
+            <small>Pick a PIN so you can come back later to change your sizes or upload your payment proof.</small>
+            <span class="fielderr">Enter a PIN of 4 to 6 digits.</span>
+          </label>
+
+          <div class="msg" id="formMsg"></div>
+          <div class="actions">
+            <button type="submit" class="btn primary" id="submitBtn">Submit my jersey</button>
+            <button type="button" class="btn ghost gone" id="cancelEdit">Cancel edit</button>
+            <button type="button" class="btn ghost" id="resetBtn">Clear form</button>
+          </div>
+          <p class="note">Picked the wrong cluster? Go back with <b>← Change cluster</b> before you submit. After submitting, only your cluster's team admin can move your entry.</p>
+        </form>
+      </section>
+    </div>
+
+    <section class="card roster" id="rosterCard">
+      <h2 id="rosterTitle">Team list</h2>
+      <p class="sub">Everyone registered in this cluster. Search to find your entry, then use your PIN to edit it or upload your payment proof.</p>
+      <div class="rsearch">
+        <div class="rs-input">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          <input type="text" id="rq" placeholder="Search name, jersey name or number…" autocomplete="off">
+        </div>
+        <div class="rs-count" id="rCount"></div>
+      </div>
+      <div class="stats" id="stats"></div>
+      <div class="players" id="players"><div class="empty">Loading…</div></div>
+    </section>
+  </section>
+
+  <footer>District Jerseys · Clusters A, B, C and D</footer>
+</div>
+
+<div class="modal" id="pinModal"><div class="card">
+  <h2>Enter your PIN</h2>
+  <p class="sub" id="pinText"></p>
+  <input type="text" id="pinInput" class="jersey" inputmode="numeric" maxlength="6" placeholder="PIN" autocomplete="off">
+  <div class="msg err" id="pinErr" style="margin-top:10px"></div>
+  <div class="actions" style="margin-top:14px"><button class="btn primary" id="pinOk" type="button">Unlock</button><button class="btn ghost" id="pinCancel" type="button">Cancel</button></div>
+  <p class="sub" style="margin:12px 0 0">Forgot your PIN? Ask your cluster's team admin.</p>
+</div></div>
+<div class="modal" id="proofModal"><div class="card">
+  <h2>Proof of payment</h2>
+  <p class="sub" id="proofText"></p>
+  <label class="proofdrop"><input type="file" id="proofFile2" accept="image/*,application/pdf">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+    <span id="proofLbl2">Choose screenshot or photo</span></label>
+  <img id="proofPrev2" class="proofprev gone" alt="Proof preview">
+  <div class="msg err" id="proofErr" style="margin-top:10px"></div>
+  <div class="actions" style="margin-top:14px"><button class="btn primary" id="proofOk" type="button">Upload proof</button><button class="btn ghost" id="proofCancel" type="button">Cancel</button></div>
+</div></div>
+<div class="lb" id="lb"><img id="lbImg" alt="Jersey design, full size"></div>
+<div class="toast" id="toast"></div>
+
+<script src="config.js?v=1"></script>
+<script src="shared.js?v=1"></script>
+<script>
+(() => {
+  const D = window.DJ;
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const esc = D.esc;
+  $("#logo").innerHTML = D.LOGO;
+
+  let entries = [], settings = { deadline: "", prices: D.DEFAULT_PRICES, designs: {} }, apiOk = false, cluster = null;
+  let designStyle = "basketball", saving = false, lastErr = "";
+  const ls = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+  };
+  const mine = ls.get("dj-mine", {});                  // entry id -> PIN, on this device only
+  const saveMine = () => ls.set("dj-mine", mine);
+  const state = { sex: null, style: null, items: null, pockets: null, sleeves: null, diff: false, sizeOne: null, sizeUpper: null, sizeShorts: null,
+    styleTouched: false, sleevesTouched: false, editingId: null, editPin: "" };
+
+  function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("show"), 2400); }
+  function showMsg(kind, text) { const m = $("#formMsg"); m.className = "msg show " + kind; m.textContent = text; }
+  const hideMsg = () => { $("#formMsg").className = "msg"; };
+
+  // ---------- deadline ----------
+  const deadlineMs = () => Date.parse(settings.deadline || "") || 0;
+  const isClosed = () => !!deadlineMs() && Date.now() > deadlineMs();
+  function tick() {
+    const ms = deadlineMs(), box = $("#countdown");
+    box.classList.toggle("gone", !ms);
+    if (ms) {
+      const left = Math.max(0, ms - Date.now()), s = Math.floor(left / 1000), p = n => String(n).padStart(2, "0");
+      $("#cdD").textContent = p(Math.floor(s / 86400)); $("#cdH").textContent = p(Math.floor(s / 3600) % 24);
+      $("#cdM").textContent = p(Math.floor(s / 60) % 60); $("#cdS").textContent = p(s % 60);
+      $("#cdDate").textContent = "Deadline: " + D.fmtDeadline(ms, true);
+      box.classList.toggle("closed", left <= 0);
+      $("#cdLabel").textContent = left <= 0 ? "District jersey order" : "Time left to submit your details";
+    }
+    const closed = isClosed();
+    $("#f").classList.toggle("gone", closed);
+    $("#closedBox").classList.toggle("gone", !closed);
+    if (closed !== tick.was) { tick.was = closed; if (cluster) renderRoster(); }
+  }
+
+  // ---------- cluster picker / routing ----------
+  function renderPicker() {
+    $("#clusterCards").innerHTML = D.CLUSTERS.map(c => {
+      const n = entries.filter(e => e.cluster === c.id).length;
+      return `<button type="button" class="ccard" data-c="${c.id}" style="--c:${c.accent};--c2:${c.id === "C" ? "#e9eef5" : c.accent}">
+        ${D.jerseyIcon(c.id)}<b>${esc(c.name)}</b><span class="cc-color">${esc(c.color)} jersey</span>
+        <span class="cc-count">${apiOk ? `${n} registered` : "&nbsp;"}</span></button>`;
+    }).join("");
+  }
+  $("#clusterCards").addEventListener("click", e => { const b = e.target.closest(".ccard"); if (b) location.hash = "cluster-" + b.dataset.c.toLowerCase(); });
+  $("#backBtn").addEventListener("click", () => { location.hash = ""; });
+  function route() {
+    const m = /^#cluster-([abcd])$/i.exec(location.hash || "");
+    const next = m ? m[1].toUpperCase() : null;
+    if (next !== cluster) { cluster = next; resetForm(); hideMsg(); $("#rq").value = ""; }
+    D.theme(cluster);
+    $("#pickView").classList.toggle("gone", !!cluster);
+    $("#clusterView").classList.toggle("gone", !cluster);
+    if (cluster) {
+      const c = D.byId(cluster);
+      $("#cName").textContent = `${c.name} · ${c.color}`;
+      $("#rosterTitle").textContent = `${c.name} team list`;
+      document.title = `${c.name} · District Jerseys`;
+      renderDesignTabs(); renderDesign(); renderPrices(); renderRoster(); sync();
+      window.scrollTo({ top: 0 });
+    } else { document.title = "District Jerseys · Order Portal"; renderPicker(); }
+  }
+  window.addEventListener("hashchange", route);
+
+  // ---------- designs ----------
+  function renderDesignTabs() {
+    $("#designTabs").innerHTML = D.STYLE_KEYS.map(k => `<button type="button" data-k="${k}" class="${k === designStyle ? "on" : ""}">${esc(D.STYLES[k])}</button>`).join("");
+  }
+  $("#designTabs").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; designStyle = b.dataset.k; renderDesignTabs(); renderDesign(); });
+  async function renderDesign() {
+    const box = $("#designBox"), c = cluster, k = designStyle;
+    const stamp = ((settings.designs || {})[c] || {})[k];
+    if (!stamp) {
+      box.innerHTML = `<div class="soon">${D.jerseySvg({ cluster: c, style: k, items: "full", name: "NAME", number: "00" })}<b>Design coming soon</b>
+        <span>The ${esc(D.byId(c).color.toLowerCase())} ${esc(D.STYLES[k])} design will appear here once it's ready. The preview shows your cluster colour.</span></div>`;
+      $("#designSub").textContent = "Final artwork is on its way.";
+      return;
+    }
+    box.innerHTML = `<div class="soon"><span>Loading design…</span></div>`;
+    $("#designSub").textContent = "Tap the image to view it full size.";
+    try {
+      const url = await D.design(c, k, stamp);
+      if (cluster !== c || designStyle !== k) return;
+      box.innerHTML = `<img src="${url}" alt="${esc(D.byId(c).name)} ${esc(D.STYLES[k])} jersey design">`;
+    } catch { if (cluster === c && designStyle === k) box.innerHTML = `<div class="soon"><span>Couldn't load the design. Try again later.</span></div>`; }
+  }
+  $("#designBox").addEventListener("click", e => { const img = e.target.closest("img"); if (img) { $("#lbImg").src = img.src; $("#lb").classList.add("show"); } });
+  $("#lb").addEventListener("click", () => $("#lb").classList.remove("show"));
+
+  // ---------- prices ----------
+  function renderPrices() {
+    const P = settings.prices || D.DEFAULT_PRICES;
+    $("#priceList").innerHTML = [["upper", "Upper jersey only", "With or without sleeves"], ["full", "Full jersey", "Jersey + shorts without pockets"], ["full_pockets", "Full jersey with pockets", "Jersey + shorts with pockets"]]
+      .map(([k, t, s]) => `<div class="pr" data-k="${k}"><span>${t}<small>${s}</small></span><b>${esc(P[k])} <small>AED</small></b></div>`).join("");
+    $("#pUpper").textContent = `${P.upper} AED · with or without sleeves`;
+    $("#pFull").textContent = `Jersey + shorts · ${P.full} AED · ${P.full_pockets} AED with pockets`;
+    $("#pPockets").textContent = `+${P.full_pockets - P.full} AED`;
+  }
+
+  // ---------- tick groups ----------
+  function setGroup(g, v) {
+    state[g] = v;
+    $$(`[data-group="${g}"] .tick`).forEach(t => { const i = $("input", t); i.checked = i.value === v; t.classList.toggle("checked", i.checked); });
+  }
+  $$("[data-group]").forEach(g => {
+    const group = g.dataset.group;
+    $$("input", g).forEach(inp => inp.addEventListener("change", () => {
+      setGroup(group, inp.value);
+      if (group === "sex" && !state.styleTouched) setGroup("style", inp.value === "Female" ? "volleyball" : "basketball");
+      if (group === "style") state.styleTouched = true;
+      if (group === "sleeves") state.sleevesTouched = true;
+      if ((group === "style" || group === "sex") && !state.sleevesTouched && state.style) setGroup("sleeves", D.defaultSleeve(state.style));
+      if (group === "style") { designStyle = state.style; renderDesignTabs(); renderDesign(); }
+      g.closest("fieldset").classList.remove("invalid");
+      sync();
+    }));
+  });
+  $$(".sizechips").forEach(box => {
+    const key = box.dataset.size;
+    box.innerHTML = D.SIZES.map(s => `<button type="button" class="chip" data-v="${s}">${s}</button>`).join("");
+    box.addEventListener("click", e => {
+      const b = e.target.closest(".chip"); if (!b) return;
+      state[key === "one" ? "sizeOne" : key === "upper" ? "sizeUpper" : "sizeShorts"] = b.dataset.v;
+      $("#w_sizes").classList.remove("invalid"); $("#sizeErr").style.display = "none"; sync();
+    });
+  });
+  $("#diffSize").addEventListener("change", e => {
+    state.diff = e.target.checked;
+    if (state.diff) { state.sizeUpper = state.sizeUpper || state.sizeOne; state.sizeShorts = state.sizeShorts || state.sizeOne; }
+    else state.sizeOne = state.sizeOne || state.sizeUpper || state.sizeShorts;
+    sync();
+  });
+  const fn = $("#fullName"), jn = $("#jerseyName"), jnum = $("#jerseyNumber");
+  fn.addEventListener("input", () => { $("#w_fullName").classList.remove("invalid"); sync(); });
+  jn.addEventListener("input", () => { jn.value = jn.value.toUpperCase(); $("#w_jerseyName").classList.remove("invalid"); sync(); });
+  jnum.addEventListener("input", () => { jnum.value = jnum.value.replace(/\D/g, "").slice(0, 2); $("#w_jerseyNumber").classList.remove("invalid"); sync(); });
+  $("#pin").addEventListener("input", e => { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 6); $("#w_pin").classList.remove("invalid"); });
+
+  function sizes() {
+    if (state.items === "full" && state.diff) return { upper: state.sizeUpper, shorts: state.sizeShorts };
+    if (state.items === "full") return { upper: state.sizeOne, shorts: state.sizeOne };
+    return { upper: state.sizeOne, shorts: null };
+  }
+
+  function sync() {
+    if (!cluster) return;
+    const it = state.items, full = it === "full";
+    $("#w_pockets").classList.toggle("disabled", it === "upper");
+    $("#diffWrap").style.display = full ? "flex" : "none";
+    const diff = full && state.diff;
+    $("#sizeOne").classList.toggle("gone", diff); $("#sizeUpper").classList.toggle("gone", !diff); $("#sizeShorts").classList.toggle("gone", !diff);
+    $("#sizeOneLbl").innerHTML = (it === "upper" ? "Jersey size" : full ? "Size (jersey and shorts)" : "Size") + ' <span class="req">*</span>';
+    const mark = (k, v) => $$(`[data-size="${k}"] .chip`).forEach(c => c.classList.toggle("on", c.dataset.v === v));
+    mark("one", state.sizeOne); mark("upper", state.sizeUpper); mark("shorts", state.sizeShorts);
+
+    const n = jnum.value;
+    const taken = n !== "" && state.style ? entries.filter(e => e.cluster === cluster && e.id !== state.editingId && e.kitStyle === state.style && e.jerseyNumber !== "" && +e.jerseyNumber === +n) : [];
+    const nt = $("#numTaken");
+    if (taken.length) { nt.textContent = `Number ${n} is already used in this kit by ${taken.map(t => t.jerseyName || "another player").join(", ")}. You can still submit, but consider another number.`; nt.classList.add("show"); }
+    else nt.classList.remove("show");
+
+    const style = state.style || (state.sex === "Female" ? "volleyball" : "basketball");
+    $("#kitSvg").innerHTML = D.jerseySvg({ cluster, style, sleeves: state.sleeves, items: it, pockets: full ? state.pockets : "", name: jn.value.trim(), number: n });
+
+    const sz = sizes(), P = settings.prices || D.DEFAULT_PRICES;
+    const pk = it ? D.priceKey(it, state.pockets) : "", pv = pk ? P[pk] : 0;
+    const rows = [["Cluster", D.byId(cluster).name], ["Name", fn.value.trim() || "—"], ["Kit", D.STYLES[style]], ["Order", it ? D.ITEMS[it] : "—"],
+      ["Sleeves", D.SLEEVE[state.sleeves] || "—"], ["Print", `${jn.value.trim() || "—"} #${n || "—"}`], ["Jersey size", sz.upper || "—"],
+      ...(full ? [["Shorts", D.POCKET[state.pockets] || "—"], ["Shorts size", sz.shorts || "—"]] : []),
+      ...(it ? [["Price", pv + " AED"]] : [])];
+    $("#sumList").innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("");
+    $$(".pr").forEach(el => el.classList.toggle("on", el.dataset.k === pk));
+    $("#yourPrice").innerHTML = "Your total: <b>" + (it ? pv + " AED" : "—") + "</b>";
+  }
+
+  function validate() {
+    let ok = true;
+    const bad = id => { $(id).classList.add("invalid"); ok = false; };
+    if (!fn.value.trim()) bad("#w_fullName");
+    if (!state.sex) bad("#w_sex");
+    if (!state.style) bad("#w_style");
+    if (!state.items) bad("#w_items");
+    if (!state.sleeves) bad("#w_sleeves");
+    if (!jn.value.trim()) bad("#w_jerseyName");
+    if (!/^\d{1,2}$/.test(jnum.value)) bad("#w_jerseyNumber");
+    if (state.items === "full" && !state.pockets) bad("#w_pockets");
+    if (!state.editingId && !/^\d{4,6}$/.test($("#pin").value)) bad("#w_pin");
+    if (state.items) { const sz = sizes(); if (!sz.upper || (state.items === "full" && !sz.shorts)) { $("#w_sizes").classList.add("invalid"); $("#sizeErr").style.display = "block"; ok = false; } }
+    if (!ok) { const first = $(".invalid"); if (first) first.scrollIntoView({ behavior: "smooth", block: "center" }); }
+    return ok;
+  }
+  function buildEntry() {
+    const sz = sizes(), full = state.items === "full";
+    return { cluster, fullName: fn.value.trim(), sex: state.sex, kitStyle: state.style, items: state.items, sleeves: state.sleeves,
+      jerseyName: jn.value.trim().toUpperCase(), jerseyNumber: jnum.value, upperSize: sz.upper || "",
+      shortsSize: full ? sz.shorts || "" : "", pockets: full ? state.pockets || "" : "", notes: $("#notes").value.trim() };
+  }
+
+  // ---------- proof files ----------
+  const proofFiles = { form: null, modal: null };
+  function clearProof(which) {
+    proofFiles[which] = null;
+    const n = which === "form" ? "" : "2";
+    $("#proofFile" + n).value = "";
+    $("#proofLbl" + n).textContent = which === "form" ? "Attach screenshot or photo" : "Choose screenshot or photo";
+    $("#proofLbl" + n).parentElement.classList.remove("has");
+    $("#proofPrev" + n).classList.add("gone"); $("#proofPrev" + n).removeAttribute("src");
+  }
+  async function pickProof(which, file) {
+    const n = which === "form" ? "" : "2";
+    if (!file) return clearProof(which);
+    $("#proofLbl" + n).textContent = "Preparing…";
+    try {
+      const p = await D.readFile(file);
+      proofFiles[which] = { fileName: p.fileName, mimeType: p.mimeType, data: p.data };
+      $("#proofLbl" + n).textContent = "✓ " + file.name; $("#proofLbl" + n).parentElement.classList.add("has");
+      if (p.preview) { $("#proofPrev" + n).src = p.preview; $("#proofPrev" + n).classList.remove("gone"); } else $("#proofPrev" + n).classList.add("gone");
+      if (which === "modal") $("#proofErr").className = "msg err";
+    } catch (err) {
+      clearProof(which);
+      if (which === "form") toast(D.errText(err)); else { $("#proofErr").textContent = D.errText(err); $("#proofErr").classList.add("show"); }
+    }
+  }
+  $("#proofFile").addEventListener("change", e => pickProof("form", e.target.files[0]));
+  $("#proofFile2").addEventListener("change", e => pickProof("modal", e.target.files[0]));
+
+  // ---------- submit ----------
+  $("#f").addEventListener("submit", async e => {
+    e.preventDefault(); hideMsg();
+    if (isClosed()) { tick(); return; }
+    if (!validate()) { showMsg("err", "A few details are missing. Check the highlighted fields."); return; }
+    if (!apiOk) { try { await refresh(); } catch {} }
+    if (!apiOk) { showMsg("err", lastErr || "The order list can't be reached right now. Please try again in a minute."); return; }
+    if (saving) return;
+    saving = true; const btn = $("#submitBtn"); btn.disabled = true; btn.textContent = "Saving…";
+    const wasEdit = !!state.editingId, pinVal = $("#pin").value, entry = buildEntry(), proof = proofFiles.form;
+    let id = state.editingId, extra = "", warn = false;
+    try {
+      if (wasEdit) { const r = await D.post("update", { id, entry, pin: state.editPin }); entries = r.entries || entries; }
+      else { const r = await D.post("create", { entry, pin: pinVal }); id = r.id; entries = r.entries || entries; if (id) { mine[id] = pinVal; saveMine(); } }
+      if (proof && id) {
+        btn.textContent = "Uploading proof…";
+        try { const r = await D.post("uploadProof", { id, pin: wasEdit ? state.editPin : pinVal, ...proof }); entries = r.entries || entries; extra = " Your payment proof is uploaded and you're marked as Paid."; }
+        catch (err) { warn = true; extra = " But the payment proof didn't upload (" + D.errText(err) + "). Use Upload payment proof on your card."; }
+      }
+      resetForm();
+      showMsg(warn ? "warn" : "ok", (wasEdit ? "Your changes are saved." : `Thanks ${entry.fullName.split(" ")[0]}! You're on the ${D.byId(cluster).name} list. Keep your PIN to change your sizes later.`) + extra);
+      toast(wasEdit ? "Changes saved" : "Submitted");
+      renderRoster();
+    } catch (err) {
+      showMsg("err", D.errText(err)); if (err && err.code === "closed") tick();
+    } finally { saving = false; btn.disabled = false; btn.textContent = state.editingId ? "Save changes" : "Submit my jersey"; }
+  });
+
+  function resetForm() {
+    fn.value = ""; jn.value = ""; jnum.value = ""; $("#notes").value = ""; $("#pin").value = "";
+    ["sex", "style", "items", "pockets", "sleeves"].forEach(g => setGroup(g, null));
+    Object.assign(state, { diff: false, sizeOne: null, sizeUpper: null, sizeShorts: null, styleTouched: false, sleevesTouched: false, editingId: null, editPin: "" });
+    $("#diffSize").checked = false;
+    $$(".invalid").forEach(x => x.classList.remove("invalid")); $("#sizeErr").style.display = "none";
+    $("#formTitle").textContent = "Your details"; $("#submitBtn").textContent = "Submit my jersey";
+    $("#cancelEdit").classList.add("gone"); $("#w_pin").classList.remove("gone");
+    clearProof("form"); sync();
+  }
+  $("#resetBtn").addEventListener("click", () => { resetForm(); hideMsg(); });
+  $("#cancelEdit").addEventListener("click", () => { resetForm(); hideMsg(); });
+
+  function startEdit(id, pin) {
+    const d = entries.find(e => e.id === id); if (!d) return;
+    resetForm();
+    state.editingId = id; state.editPin = pin || "";
+    fn.value = d.fullName || ""; setGroup("sex", d.sex || null); setGroup("style", d.kitStyle || null); state.styleTouched = true;
+    setGroup("items", d.items || null); setGroup("pockets", d.pockets || null); setGroup("sleeves", d.sleeves || null); state.sleevesTouched = true;
+    jn.value = d.jerseyName || ""; jnum.value = d.jerseyNumber || ""; $("#notes").value = d.notes || "";
+    if (d.items === "full" && d.upperSize && d.shortsSize && d.upperSize !== d.shortsSize) { state.diff = true; $("#diffSize").checked = true; state.sizeUpper = d.upperSize; state.sizeShorts = d.shortsSize; }
+    else state.sizeOne = d.upperSize || d.shortsSize || null;
+    $("#w_pin").classList.add("gone");
+    $("#formTitle").textContent = "Editing: " + (d.fullName || "entry"); $("#submitBtn").textContent = "Save changes"; $("#cancelEdit").classList.remove("gone");
+    showMsg("warn", "Change your sizes or any other detail, then press Save changes.");
+    designStyle = d.kitStyle || designStyle; renderDesignTabs(); renderDesign(); sync();
+    $("#f").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  // ---------- PIN-protected actions ----------
+  let pinTarget = null, pinNext = null;
+  async function withPin(id, next, why) {
+    const d = entries.find(e => e.id === id); if (!d) return;
+    if (mine[id]) {
+      try { await D.post("verify", { id, pin: mine[id] }); return next(id, mine[id]); }
+      catch (err) { if (err && err.code !== "bad_pin") { toast(D.errText(err)); return; } }
+    }
+    pinTarget = id; pinNext = next;
+    $("#pinText").textContent = `To ${why} ${d.fullName}${d.jerseyName ? ` (${d.jerseyName} #${d.jerseyNumber})` : ""}, enter the PIN chosen when it was submitted.`;
+    $("#pinInput").value = ""; $("#pinErr").className = "msg err";
+    $("#pinModal").classList.add("show"); setTimeout(() => $("#pinInput").focus(), 50);
+  }
+  async function submitPin() {
+    const pin = $("#pinInput").value.trim(), id = pinTarget;
+    if (!/^\d{4,6}$/.test(pin)) { $("#pinErr").textContent = "Enter your 4 to 6 digit PIN."; $("#pinErr").classList.add("show"); return; }
+    $("#pinOk").disabled = true;
+    try { await D.post("verify", { id, pin }); mine[id] = pin; saveMine(); $("#pinModal").classList.remove("show"); pinNext(id, pin); renderRoster(); }
+    catch (err) { $("#pinErr").textContent = D.errText(err); $("#pinErr").classList.add("show"); }
+    finally { $("#pinOk").disabled = false; }
+  }
+  $("#pinOk").addEventListener("click", submitPin);
+  $("#pinInput").addEventListener("keydown", e => { if (e.key === "Enter") submitPin(); });
+  $("#pinInput").addEventListener("input", e => { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 6); });
+  $("#pinCancel").addEventListener("click", () => $("#pinModal").classList.remove("show"));
+
+  let proofTarget = null;
+  function openProof(id, pin) {
+    const d = entries.find(e => e.id === id); if (!d) return;
+    proofTarget = { id, pin }; clearProof("modal"); $("#proofErr").className = "msg err";
+    $("#proofText").textContent = `Upload a screenshot or photo of the payment for ${d.fullName} (${d.jerseyName} #${d.jerseyNumber}).` +
+      (d.hasProof ? " A proof is already on file. Uploading a new one replaces it." : " The entry will be marked as Paid.");
+    $("#proofModal").classList.add("show");
+  }
+  $("#proofOk").addEventListener("click", async () => {
+    if (!proofTarget) return;
+    if (!proofFiles.modal) { $("#proofErr").textContent = "Choose a screenshot or photo first."; $("#proofErr").classList.add("show"); return; }
+    const b = $("#proofOk"); b.disabled = true; b.textContent = "Uploading…";
+    try {
+      const r = await D.post("uploadProof", { id: proofTarget.id, pin: proofTarget.pin, ...proofFiles.modal });
+      entries = r.entries || entries; $("#proofModal").classList.remove("show"); clearProof("modal"); renderRoster(); toast("Proof uploaded · marked as Paid");
+    } catch (err) { $("#proofErr").textContent = D.errText(err); $("#proofErr").classList.add("show"); }
+    finally { b.disabled = false; b.textContent = "Upload proof"; }
+  });
+  $("#proofCancel").addEventListener("click", () => { $("#proofModal").classList.remove("show"); clearProof("modal"); });
+
+  // ---------- team list ----------
+  function renderRoster() {
+    if (!cluster) return;
+    const box = $("#players"), list = entries.filter(e => e.cluster === cluster);
+    const P = settings.prices || D.DEFAULT_PRICES;
+    const st = k => list.filter(e => e.kitStyle === k).length;
+    $("#stats").innerHTML = [[list.length, "Registered"], [st("basketball"), "Basketball"], [st("volleyball"), "Volleyball (W)"], [st("volleyball_men"), "Volleyball (M) / Badminton"],
+      [list.filter(e => e.paid).length, "Paid"]].map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");
+    if (!apiOk && !list.length) { box.innerHTML = `<div class="empty">${esc(lastErr || "Couldn't load the list yet. It will appear once the connection is back.")}</div>`; $("#rCount").textContent = ""; return; }
+    if (!list.length) { box.innerHTML = `<div class="empty">No entries yet. Be the first from ${esc(D.byId(cluster).name)}!</div>`; $("#rCount").textContent = ""; return; }
+    const q = $("#rq").value.trim().toLowerCase().replace(/^#/, "");
+    const sorted = list.slice().sort((a, b) => (+a.jerseyNumber - +b.jerseyNumber) || String(a.fullName).localeCompare(String(b.fullName)));
+    const shown = sorted.filter(e => !q || [e.fullName, e.jerseyName].some(v => String(v || "").toLowerCase().includes(q)) || (/^\d{1,2}$/.test(q) && +e.jerseyNumber === +q));
+    $("#rCount").textContent = q ? `Showing ${shown.length} of ${list.length}` : `${list.length} entr${list.length === 1 ? "y" : "ies"}`;
+    if (!shown.length) { box.innerHTML = `<div class="empty">No entries match “${esc($("#rq").value.trim())}”. Not registered yet? Fill in the form above.</div>`; return; }
+    const hl = s => { const v = String(s || ""); if (!q || /^\d+$/.test(q)) return esc(v); const i = v.toLowerCase().indexOf(q); return i < 0 ? esc(v) : esc(v.slice(0, i)) + '<mark class="hl">' + esc(v.slice(i, i + q.length)) + "</mark>" + esc(v.slice(i + q.length)); };
+    const closed = isClosed();
+    box.innerHTML = shown.map(e => {
+      const isMine = !!mine[e.id];
+      const tags = [D.STYLES[e.kitStyle], D.ITEMS[e.items], D.SLEEVE[e.sleeves], "Jersey " + e.upperSize, e.shortsSize ? "Shorts " + e.shortsSize : "", D.POCKET[e.pockets] || ""].filter(Boolean);
+      return `<div class="player${isMine ? " mine" : ""}">${isMine ? '<span class="mineflag">You</span>' : ""}
+        <div class="num">${esc(e.jerseyNumber)}</div>
+        <div class="pinfo"><div class="jn">${hl(e.jerseyName)}</div><div class="fn">${hl(e.fullName)}</div>
+          <div class="tags">${e.paid ? `<span class="tag paid">✓ Paid${e.hasProof ? " · proof sent" : ""}</span>` : ""}${tags.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>
+          ${apiOk ? `<div class="pact">${closed ? "" : `<button class="btn ghost sm" type="button" data-edit="${esc(e.id)}">Edit / change size</button>`}
+            <button class="btn ghost sm" type="button" data-proof="${esc(e.id)}">${e.hasProof ? "Replace payment proof" : "Upload payment proof"}</button></div>` : ""}
+        </div></div>`;
+    }).join("");
+  }
+  $("#players").addEventListener("click", e => {
+    const ed = e.target.closest("[data-edit]"); if (ed) return withPin(ed.dataset.edit, startEdit, "edit");
+    const pf = e.target.closest("[data-proof]"); if (pf) return withPin(pf.dataset.proof, openProof, "upload payment proof for");
+  });
+  $("#rq").addEventListener("input", renderRoster);
+
+  // ---------- loading ----------
+  function setStatus() {
+    const dot = $("#dot"), t = $("#statusTxt");
+    if (!D.API_URL) { dot.className = "dot off"; t.textContent = "Not connected yet"; return; }
+    dot.className = apiOk ? "dot live" : "dot off"; t.textContent = apiOk ? "Live order list" : "Order list not reachable"; t.title = lastErr;
+  }
+  async function refresh() {
+    try {
+      const j = await D.load();
+      entries = (j.entries || []).filter(e => e && e.id);
+      const prevDesigns = JSON.stringify(settings.designs || {}), prevPrices = JSON.stringify(settings.prices || {});
+      settings = Object.assign({ deadline: "", prices: D.DEFAULT_PRICES, designs: {} }, j.settings || {});
+      apiOk = true; lastErr = "";
+      if (cluster) {
+        if (JSON.stringify(settings.designs || {}) !== prevDesigns) renderDesign();
+        if (JSON.stringify(settings.prices || {}) !== prevPrices) renderPrices();
+        renderRoster(); sync();
+      } else renderPicker();
+    } catch (err) { apiOk = false; lastErr = D.errText(err); if (cluster) renderRoster(); else renderPicker(); }
+    setStatus(); tick();
+  }
+
+  route(); tick(); setInterval(tick, 1000); setStatus();
+  refresh();
+  setInterval(() => { if (!document.hidden && !saving) refresh(); }, 20000);
+})();
+</script>
+</body>
+</html>

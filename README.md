@@ -15,3 +15,4 @@ Demo dashboards by ITV (Intertech Vision). All data shown is fictional sample da
 - [Cluster D Unity Games 2026 - Players Profile Portal](unity-games-d/) - closed
 - [Cluster B Unity Games 2026 - Badminton Open Play Scheduler](unity-games-badminton/)
 - [District Unity Games 2027 - Players Profile Portal](district-unity-games/)
+- [District Jerseys - Order Portal](district-jersey/) · [admin](district-jersey/admin.html)

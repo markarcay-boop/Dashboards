@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>District Jerseys · Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--accent:#FFD60A;--accent-ink:#0c1018;--accent-soft:rgba(255,214,10,.12);
+    --bg:#0c1018;--panel:#141a25;--panel2:#1b2230;--line:#2a3344;--text:#eef1f6;--muted:#9aa4b5;--ok:#3ecf8e;--warn:#ffb648;--err:#ff6b6b;--yellow:#FFD60A;--r:14px}
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--text);line-height:1.45;min-height:100vh;
+    background:radial-gradient(900px 500px at 10% -10%, var(--accent-soft), transparent 60%),var(--bg)}
+  .wrap{max-width:1440px;margin:0 auto;padding:26px 20px 60px}
+  .gone{display:none !important}
+  header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+  .logo{width:52px;height:58px} .logo svg{width:100%;height:100%}
+  h1{margin:0;font-family:Oswald;font-weight:700;font-size:28px;letter-spacing:1.5px;text-transform:uppercase}
+  header p{margin:2px 0 0;color:var(--muted);font-size:14px}
+  .sp{flex:1}
+  .btn{border:0;border-radius:10px;padding:10px 16px;font:700 14px Inter;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none;white-space:nowrap}
+  .btn.primary{background:var(--accent);color:var(--accent-ink)}
+  .btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+  .btn.danger{background:transparent;color:#ff9a9a;border:1px solid rgba(255,107,107,.45)}
+  .btn.sm{padding:7px 11px;font-size:12.5px;border-radius:8px}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-bottom:18px}
+  .card h2{margin:0 0 4px;font-family:Oswald;font-weight:600;font-size:18px;letter-spacing:1.2px;text-transform:uppercase}
+  .card .sub{color:var(--muted);font-size:13px;margin:0 0 14px}
+  input,select,textarea{background:var(--panel2);border:1px solid var(--line);color:var(--text);padding:9px 11px;border-radius:9px;font:500 14px Inter;outline:none}
+  input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+  input[type=datetime-local]{color-scheme:dark}
+  label.f{display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:600;color:#cfd5df}
+  .err{color:#ff9a9a;font-size:13px;min-height:18px}
+  .okmsg{color:var(--ok);font-size:13px;font-weight:600}
+  .status{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:8px}
+  .dot{width:8px;height:8px;border-radius:50%;background:#556}
+  .dot.live{background:var(--ok);box-shadow:0 0 0 3px rgba(62,207,142,.2)} .dot.off{background:var(--warn)}
+  .rolebadge{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);font-weight:700;font-size:13px}
+  .rolebadge i{width:12px;height:12px;border-radius:4px;background:var(--accent);border:1px solid rgba(255,255,255,.4)}
+
+  /* login */
+  .login{max-width:440px;margin:40px auto}
+  .login .tabs{display:flex;gap:6px;background:var(--panel2);padding:4px;border-radius:10px;margin-bottom:16px}
+  .login .tabs button{flex:1;border:0;background:transparent;color:var(--muted);font:600 13px Inter;padding:9px;border-radius:7px;cursor:pointer}
+  .login .tabs button.on{background:var(--yellow);color:#0c1018}
+  .login form{display:flex;flex-direction:column;gap:12px}
+  .cpick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .cpick button{border:2px solid var(--line);background:var(--panel2);color:var(--text);border-radius:10px;padding:10px 6px;font:700 13px Inter;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px}
+  .cpick button i{width:22px;height:22px;border-radius:6px;border:1px solid rgba(255,255,255,.35)}
+  .cpick button.on{border-color:var(--yellow)}
+
+  /* overview */
+  .ctiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:14px}
+  @media (max-width:1000px){.ctiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .ctile{border:2px solid var(--line);background:var(--panel2);border-radius:12px;padding:12px 14px;cursor:pointer;text-align:left;color:var(--text);font:inherit;position:relative;overflow:hidden}
+  .ctile::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--c)}
+  .ctile.on{border-color:var(--c)}
+  .ctile b{display:block;font-family:Oswald;font-size:17px;letter-spacing:1px;text-transform:uppercase;padding-left:6px}
+  .ctile span{display:block;font-size:12.5px;color:var(--muted);padding-left:6px}
+  .ctile em{font-style:normal;color:var(--text);font-weight:600}
+  .stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .stat{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:10px 14px;min-width:105px}
+  .stat b{display:block;font-family:Oswald;font-size:22px;font-weight:600}
+  .stat span{font-size:12px;color:var(--muted)}
+  .stat.total{border-color:rgba(255,214,10,.5)} .stat.total b{color:var(--yellow)}
+  .stat.ok b{color:var(--ok)} .stat.due b{color:var(--warn)}
+  .tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+  #q{min-width:230px;flex:1;max-width:340px}
+  .tscroll{overflow-x:auto;border:1px solid var(--line);border-radius:11px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+  th{color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.8px;background:var(--panel2);position:sticky;top:0;cursor:pointer;user-select:none}
+  th .ar{opacity:.7;margin-left:4px}
+  tbody tr:hover{background:rgba(255,255,255,.03)}
+  td.c{text-align:center}
+  td.num{font-family:Oswald;font-weight:600;font-size:16px;text-align:center}
+  td.jn{font-family:Oswald;font-weight:600;letter-spacing:1px}
+  td.notes{white-space:normal;min-width:150px;max-width:240px;color:#cfd5df}
+  td.paynote{white-space:normal;min-width:130px;max-width:220px;color:#ffe5b4}
+  td.price{text-align:right;font-weight:600;color:#ffe5b4;font-variant-numeric:tabular-nums}
+  .cl{display:inline-flex;align-items:center;gap:6px;font-weight:700}
+  .cl i{width:12px;height:12px;border-radius:3px;border:1px solid rgba(255,255,255,.35)}
+  tfoot td{background:var(--panel2);font-weight:600}
+  tfoot tr.sub td{color:var(--muted);font-size:13px}
+  tfoot tr.grand td{font-family:Oswald;font-size:17px;color:#fff}
+  tfoot tr.grand td.price{color:var(--yellow);font-size:19px}
+  tfoot tr.okrow td.price{color:var(--ok)} tfoot tr.duerow td.price{color:var(--warn)}
+  .empty{color:var(--muted);text-align:center;padding:26px}
+  .iconbtn{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--muted);font-size:15px;cursor:pointer}
+  .iconbtn:hover{border-color:var(--yellow);color:#fff}
+  .paybtn{min-width:82px;height:30px;border-radius:8px;border:1.5px dashed #46526a;background:transparent;color:var(--muted);font:700 12.5px Inter;cursor:pointer}
+  .paybtn:hover:empty::after{content:"Record";font-weight:600}
+  .paybtn.on{border-style:solid}
+  .paybtn.cash{border-color:rgba(62,207,142,.6);background:rgba(62,207,142,.12);color:var(--ok)}
+  .paybtn.transfer{border-color:rgba(90,169,255,.6);background:rgba(90,169,255,.12);color:#8cc4ff}
+  .paybtn.other{border-color:rgba(62,207,142,.6);color:var(--ok)}
+  .eyebtn{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:8px;border:1px solid rgba(255,229,180,.35);background:transparent;color:#ffe5b4;font:600 12.5px Inter;cursor:pointer}
+  .eyebtn svg{width:16px;height:16px}
+
+  /* settings */
+  .sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+  .pwrow{display:grid;grid-template-columns:150px 1fr auto;gap:8px;align-items:center;margin-bottom:8px}
+  .pwrow .cl{font-size:13px;flex-wrap:wrap;row-gap:0}
+  .pwrow small{display:block;color:var(--muted);font-weight:500;font-size:11.5px}
+  .dgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  @media (max-width:1100px){.dgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .dcol{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--panel2);border-top:5px solid var(--c)}
+  .dcol h3{margin:0 0 10px;font-family:Oswald;letter-spacing:1px;font-size:16px;text-transform:uppercase}
+  .dslot{border:1px dashed #46526a;border-radius:10px;padding:8px;margin-bottom:10px;display:flex;flex-direction:column;gap:6px}
+  .dslot b{font-size:12.5px}
+  .dslot .thumb{height:96px;border-radius:8px;background:#0a0d14;display:grid;place-items:center;color:var(--muted);font-size:12px;overflow:hidden}
+  .dslot .thumb img{width:100%;height:100%;object-fit:contain}
+  .dslot .row{gap:6px}
+  .dslot input[type=file]{display:none}
+
+  /* modals */
+  .modalbg{position:fixed;inset:0;background:rgba(5,8,12,.8);display:flex;align-items:center;justify-content:center;z-index:60;padding:20px}
+  .mcard{width:100%;max-width:640px;max-height:92vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:20px}
+  .mcard h2{margin:0;font-family:Oswald;letter-spacing:1px;text-transform:uppercase}
+  .egrid{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin-top:12px}
+  .egrid .full{grid-column:1/-1}
+  .egrid input,.egrid select{width:100%}
+  @media (max-width:560px){.egrid{grid-template-columns:1fr}}
+  .ewarn{color:#ffd59a;font-size:13px;margin-top:10px}
+  .movenote{color:#ffd59a;font-size:12.5px}
+  .opts{display:flex;flex-direction:column;gap:8px}
+  .opt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:var(--panel2);border:1.5px solid var(--line);color:var(--text);border-radius:11px;padding:11px 13px;cursor:pointer;font:inherit}
+  .opt b{font-size:14.5px} .opt span{font-size:12px;color:var(--muted)}
+  .opt.on{border-color:var(--yellow);background:rgba(255,214,10,.08)}
+  .opt[data-v="cash"].on{border-color:var(--ok);background:rgba(62,207,142,.1)}
+  .opt[data-v="transfer"].on{border-color:#5aa9ff;background:rgba(90,169,255,.1)}
+  textarea{width:100%;resize:vertical}
+  .viewer{display:grid;place-items:center;background:#0a0d14;border-radius:10px;min-height:200px;margin-top:12px}
+  .viewer img{max-width:100%;max-height:70vh;border-radius:8px}
+  .viewer iframe{width:100%;height:70vh;border:0;border-radius:8px;background:#fff}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);opacity:0;background:#1f2838;border:1px solid var(--line);padding:11px 16px;border-radius:11px;font-size:14px;font-weight:600;transition:all .2s;z-index:80;pointer-events:none}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo" id="logo"></div>
+    <div>
+      <h1>District Jerseys · Admin</h1>
+      <p id="hsub">Team admins manage their cluster. The super admin manages every cluster, prices, deadline and jersey designs.</p>
+    </div>
+    <div class="sp"></div>
+    <span class="rolebadge gone" id="roleBadge"><i></i><span id="roleTxt"></span></span>
+    <a class="btn ghost" href="./">← Player portal</a>
+    <button class="btn ghost gone" id="logoutBtn" type="button">Log out</button>
+  </header>
+
+  <!-- LOGIN -->
+  <section class="card login" id="loginCard">
+    <div class="tabs"><button type="button" data-r="team" class="on">Team admin</button><button type="button" data-r="super">Super admin</button></div>
+    <form id="loginForm" novalidate>
+      <div id="teamPick">
+        <label class="f" style="margin-bottom:6px">Your cluster</label>
+        <div class="cpick" id="cpick"></div>
+      </div>
+      <label class="f">Password<input type="password" id="pw" autocomplete="current-password"></label>
+      <div class="err" id="loginErr"></div>
+      <button class="btn primary" type="submit" id="loginBtn" style="justify-content:center">Log in</button>
+    </form>
+  </section>
+
+  <!-- MAIN -->
+  <div id="main" class="gone">
+    <section class="card" id="superSettings">
+      <h2>Super admin settings</h2>
+      <p class="sub">These apply to every cluster.</p>
+      <div class="sgrid">
+        <div>
+          <h3 style="margin:0 0 8px;font-size:14px">Submission deadline (UAE time)</h3>
+          <div class="row"><input type="datetime-local" id="dlInput"><button class="btn primary sm" id="dlSave" type="button">Save</button><button class="btn ghost sm" id="dlClear" type="button">No deadline</button></div>
+          <div class="sub" id="dlNow" style="margin:8px 0 0"></div>
+          <h3 style="margin:16px 0 8px;font-size:14px">Prices (AED per player)</h3>
+          <div class="row">
+            <label class="f">Upper only<input type="number" id="pUpper" min="0" step="1" style="width:96px"></label>
+            <label class="f">Full<input type="number" id="pFull" min="0" step="1" style="width:96px"></label>
+            <label class="f">Full + pockets<input type="number" id="pFullP" min="0" step="1" style="width:110px"></label>
+            <button class="btn primary sm" id="priceSave" type="button">Save prices</button>
+          </div>
+          <div id="setMsg" style="margin-top:8px"></div>
+        </div>
+        <div>
+          <h3 style="margin:0 0 8px;font-size:14px">Team admin passwords</h3>
+          <p class="sub" style="margin:0 0 10px">Set or reset each cluster's admin password (4–40 characters). Passwords are stored only as secure hashes.</p>
+          <div id="pwRows"></div>
+          <div id="pwMsg"></div>
+        </div>
+      </div>
+      <h3 style="margin:20px 0 8px;font-size:14px">Jersey designs</h3>
+      <p class="sub" style="margin:0 0 10px">Upload each cluster's artwork per kit (JPG or PNG). Players see it on their cluster page; until then they see a colour preview.</p>
+      <div class="dgrid" id="designGrid"></div>
+    </section>
+
+    <section class="card gone" id="teamSettings">
+      <h2>Change my password</h2>
+      <p class="sub">Applies to your cluster's admin login only.</p>
+      <div class="row">
+        <input type="password" id="np1" placeholder="New password" autocomplete="new-password" maxlength="40">
+        <input type="password" id="np2" placeholder="Repeat new password" autocomplete="new-password" maxlength="40">
+        <button class="btn ghost sm" id="npSave" type="button">Update password</button>
+        <span id="npMsg"></span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 id="listTitle">Entries</h2>
+      <div class="ctiles gone" id="ctiles"></div>
+      <div class="stats" id="stats"></div>
+      <div class="tools">
+        <input id="q" type="text" placeholder="Search name, jersey name, number, notes…">
+        <select id="fStyle"><option value="">All kit styles</option></select>
+        <select id="fItems"><option value="">All orders</option><option value="full">Full jersey</option><option value="upper">Upper jersey only</option></select>
+        <select id="fPaid"><option value="">Paid & unpaid</option><option value="paid">Paid (all)</option><option value="cash">Paid by cash</option><option value="transfer">Paid by bank transfer</option><option value="unpaid">Unpaid</option></select>
+        <div class="sp"></div>
+        <div class="status"><span class="dot" id="dot"></span><span id="statusTxt">Loading…</span></div>
+        <button class="btn primary" id="addBtn" type="button">+ Add entry</button>
+        <button class="btn primary" id="pdfBtn" type="button" title="Full report with cost and payment details">Save as PDF</button>
+        <button class="btn ghost" id="pdfTailorBtn" type="button" title="Production list without cost or payment details">PDF for tailor</button>
+      </div>
+      <div class="tscroll"><table id="tbl"></table></div>
+      <p class="sub" style="margin:10px 2px 0">Click a column header to sort. Click ✎ to edit, move to another cluster or delete. Click the Paid cell to record a payment. PDFs follow the current filters.</p>
+    </section>
+  </div>
+</div>
+
+<!-- Entry modal -->
+<div class="modalbg gone" id="entModal"><div class="mcard">
+  <h2 id="entTitle">Add entry</h2>
+  <p class="sub" id="entSub" style="margin:2px 0 0"></p>
+  <div class="egrid">
+    <label class="f full">Cluster *<select id="eCluster"></select><span class="movenote gone" id="moveNote"></span></label>
+    <label class="f full">Full name *<input id="eName" maxlength="60" autocomplete="off"></label>
+    <label class="f">Sex *<select id="eSex"><option value="">Choose…</option><option>Male</option><option>Female</option></select></label>
+    <label class="f">Kit style *<select id="eStyle"><option value="">Choose…</option></select></label>
+    <label class="f">Order *<select id="eItems"><option value="">Choose…</option><option value="full">Full jersey</option><option value="upper">Upper jersey only</option></select></label>
+    <label class="f">Sleeves *<select id="eSleeves"><option value="">Choose…</option><option value="with">With sleeves</option><option value="without">Sleeveless</option></select></label>
+    <label class="f">Name on jersey *<input id="eJName" maxlength="14" autocomplete="off" style="text-transform:uppercase"></label>
+    <label class="f">Number *<input id="eNum" maxlength="2" inputmode="numeric" autocomplete="off" placeholder="0–99"></label>
+    <label class="f">Jersey size *<select id="eUSize"></select></label>
+    <label class="f shortsf">Shorts size *<select id="eSSize"></select></label>
+    <label class="f shortsf">Pockets *<select id="ePockets"><option value="">Choose…</option><option value="with">With pockets</option><option value="without">Without pockets</option></select></label>
+    <label class="f full">Notes<input id="eNotes" maxlength="200" autocomplete="off"></label>
+    <label class="f full"><span id="ePinLbl">PIN for the player (optional)</span><input id="ePin" maxlength="6" inputmode="numeric" autocomplete="off" placeholder="4–6 digits, so they can edit it themselves"></label>
+  </div>
+  <div class="ewarn" id="eWarn"></div>
+  <div class="sub" id="ePrice" style="margin:8px 0 0"></div>
+  <div class="err" id="eErr"></div>
+  <div class="row" style="margin-top:4px">
+    <button class="btn primary" id="eSave" type="button">Add entry</button>
+    <button class="btn ghost" id="eCancel" type="button">Cancel</button>
+    <div class="sp"></div>
+    <button class="btn danger gone" id="eDelete" type="button">Delete entry</button>
+  </div>
+</div></div>
+
+<!-- Payment modal -->
+<div class="modalbg gone" id="payModal"><div class="mcard" style="max-width:440px">
+  <h2>Payment</h2>
+  <p class="sub" id="payWho" style="margin:2px 0 14px"></p>
+  <div class="opts">
+    <button type="button" class="opt" data-v="unpaid"><b>Unpaid</b><span>Nothing received yet</span></button>
+    <button type="button" class="opt" data-v="cash"><b>Paid by cash</b><span>Received in hand</span></button>
+    <button type="button" class="opt" data-v="transfer"><b>Paid by bank transfer</b><span>Set automatically when a proof is uploaded</span></button>
+  </div>
+  <p class="sub" id="payProof" style="margin:10px 2px 12px"></p>
+  <label class="f">Comment<textarea id="payComment" maxlength="200" rows="3" placeholder="e.g. Paid to the team admin at practice, 12 Dec"></textarea></label>
+  <div class="err" id="payErr"></div>
+  <div class="row"><button class="btn primary" id="paySave" type="button">Save</button><button class="btn ghost" id="payCancel" type="button">Cancel</button></div>
+</div></div>
+
+<!-- Proof viewer -->
+<div class="modalbg gone" id="viewModal"><div class="mcard" style="max-width:900px">
+  <div class="row"><h2 id="viewTitle">Proof of payment</h2><div class="sp"></div><a class="btn ghost sm" id="viewDl" download>Download</a><button class="btn ghost sm" id="viewClose" type="button">Close</button></div>
+  <div class="viewer" id="viewer"></div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="config.js?v=1"></script>
+<script src="shared.js?v=1"></script>
+<script>
+(() => {
+  const D = window.DJ;
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+  const esc = D.esc;
+  $("#logo").innerHTML = D.LOGO;
+  const clDot = id => { const c = D.byId(id); return c ? `<span class="cl"><i style="background:${c.accent}"></i>${esc(c.id)}</span>` : ""; };
+
+  let auth = null;           // {role:'team'|'super', cluster, password}
+  let entries = [], settings = { deadline: "", prices: D.DEFAULT_PRICES, designs: {}, adminsSet: {} };
+  let viewCluster = "", sortKey = "fullName", sortDir = 1, timer = null, loginRole = "team", loginCluster = "";
+  const isSuper = () => auth && auth.role === "super";
+  const P = () => settings.prices || D.DEFAULT_PRICES;
+  const price = e => D.price(e, P());
+  const sum = list => list.reduce((a, e) => a + price(e), 0);
+  const method = e => !e.paid ? "" : e.paidBy === "cash" ? "cash" : (e.paidBy === "transfer" || e.hasProof) ? "transfer" : "other";
+  const METHOD = { cash: "Cash", transfer: "Bank transfer", other: "Paid" };
+  function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("show"), 2400); }
+  const call = (action, payload = {}) => D.post(action, { auth, ...payload });
+
+  // ---------- login ----------
+  $("#cpick").innerHTML = D.CLUSTERS.map(c => `<button type="button" data-c="${c.id}"><i style="background:${c.accent}"></i>${esc(c.name)}</button>`).join("");
+  $("#cpick").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; loginCluster = b.dataset.c; $$("#cpick button").forEach(x => x.classList.toggle("on", x === b)); $("#pw").focus(); });
+  $$(".login .tabs button").forEach(b => b.addEventListener("click", () => {
+    loginRole = b.dataset.r; $$(".login .tabs button").forEach(x => x.classList.toggle("on", x === b));
+    $("#teamPick").classList.toggle("gone", loginRole !== "team"); $("#loginErr").textContent = "";
+  }));
+  $("#loginForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const pw = $("#pw").value;
+    if (loginRole === "team" && !loginCluster) { $("#loginErr").textContent = "Choose your cluster first."; return; }
+    if (!pw) { $("#loginErr").textContent = "Enter the password."; return; }
+    $("#loginBtn").disabled = true; $("#loginErr").textContent = "";
+    const a = { role: loginRole, cluster: loginRole === "team" ? loginCluster : "", password: pw };
+    try { await D.post("login", { auth: a }); await enter(a); }
+    catch (err) { $("#loginErr").textContent = D.errText(err); }
+    finally { $("#loginBtn").disabled = false; }
+  });
+  async function enter(a) {
+    auth = a;
+    try { sessionStorage.setItem("dj-admin", JSON.stringify(a)); } catch {}
+    $("#loginCard").classList.add("gone"); $("#main").classList.remove("gone");
+    $("#logoutBtn").classList.remove("gone"); $("#roleBadge").classList.remove("gone");
+    D.theme(isSuper() ? "" : a.cluster);
+    $("#roleTxt").textContent = isSuper() ? "Super admin · all clusters" : `Team admin · ${D.byId(a.cluster).name}`;
+    $("#superSettings").classList.toggle("gone", !isSuper());
+    $("#teamSettings").classList.toggle("gone", isSuper());
+    $("#ctiles").classList.toggle("gone", !isSuper());
+    $("#listTitle").textContent = isSuper() ? "Entries · all clusters" : `Entries · ${D.byId(a.cluster).name}`;
+    viewCluster = isSuper() ? "" : a.cluster;
+    await refresh(true);
+    clearInterval(timer); timer = setInterval(() => { if (!document.hidden && !$(".modalbg:not(.gone)")) refresh(); }, 20000);
+  }
+  $("#logoutBtn").addEventListener("click", () => {
+    auth = null; clearInterval(timer); entries = [];
+    try { sessionStorage.removeItem("dj-admin"); } catch {}
+    D.theme(""); $("#main").classList.add("gone"); $("#loginCard").classList.remove("gone");
+    $("#logoutBtn").classList.add("gone"); $("#roleBadge").classList.add("gone"); $("#pw").value = "";
+  });
+
+  async function refresh(first) {
+    try {
+      const j = await call("list");
+      entries = (j.entries || []).filter(e => e && e.id);
+      settings = Object.assign({ deadline: "", prices: D.DEFAULT_PRICES, designs: {}, adminsSet: {} }, j.settings || {});
+      $("#dot").className = "dot live"; $("#statusTxt").textContent = "Live";
+      render(); if (first || isSuper()) renderSettings(first);
+    } catch (err) {
+      $("#dot").className = "dot off"; $("#statusTxt").textContent = "Can't reach the order list";
+      if (err && err.code === "bad_login") { toast("Your login is no longer valid. Please log in again."); $("#logoutBtn").click(); }
+      else if (first) { render(); toast(D.errText(err)); }
+    }
+  }
+
+  // ---------- table ----------
+  const EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+  function fmt(iso) { const d = new Date(iso); if (!iso || isNaN(d)) return ""; return d.toLocaleString("en-GB", { timeZone: "Asia/Dubai", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }); }
+  const COLS = [
+    { k: "idx", h: "#", v: (e, i) => i + 1, cls: "c", nosort: true },
+    { k: "edit", h: "", v: () => "", nosort: true, cls: "c", html: e => `<button type="button" class="iconbtn" data-edit="${esc(e.id)}" title="Edit, move or delete">✎</button>` },
+    { k: "cluster", h: "Cluster", v: e => e.cluster, html: e => clDot(e.cluster), superOnly: true },
+    { k: "fullName", h: "Full name", v: e => e.fullName },
+    { k: "sex", h: "Sex", v: e => e.sex },
+    { k: "kitStyle", h: "Kit style", v: e => D.STYLES[e.kitStyle] || e.kitStyle },
+    { k: "items", h: "Order", v: e => D.ITEMS[e.items] || e.items },
+    { k: "price", h: "Cost", v: e => D.aed(price(e)), cls: "price", sortv: e => price(e) },
+    { k: "paid", h: "Paid", v: e => e.paid ? METHOD[method(e)] : "", cls: "c", sortv: e => e.paid ? (method(e) === "cash" ? 1 : 2) : 0,
+      html: e => `<button type="button" class="paybtn${e.paid ? " on " + method(e) : ""}" data-pay="${esc(e.id)}" title="${e.paid ? esc(METHOD[method(e)] + " · " + fmt(e.paid)) : "Record a payment"}">${e.paid ? "✓ " + (method(e) === "cash" ? "Cash" : method(e) === "transfer" ? "Transfer" : "Paid") : ""}</button>` },
+    { k: "proof", h: "Proof", v: e => e.hasProof ? "Yes" : "", cls: "c", sortv: e => e.hasProof ? 1 : 0, html: e => e.hasProof ? `<button type="button" class="eyebtn" data-view="${esc(e.id)}" title="View proof of payment">${EYE}View</button>` : "" },
+    { k: "payComment", h: "Payment note", v: e => e.payComment || "", cls: "paynote" },
+    { k: "sleeves", h: "Sleeves", v: e => D.SLEEVE[e.sleeves] || "-" },
+    { k: "jerseyName", h: "Name on jersey", v: e => e.jerseyName || "-", cls: "jn" },
+    { k: "jerseyNumber", h: "No.", v: e => e.jerseyNumber, cls: "num", sortv: e => +e.jerseyNumber },
+    { k: "upperSize", h: "Jersey size", v: e => e.upperSize || "-", cls: "c", sortv: e => D.SIZES.indexOf(e.upperSize) },
+    { k: "shortsSize", h: "Shorts size", v: e => e.shortsSize || "-", cls: "c", sortv: e => e.shortsSize ? D.SIZES.indexOf(e.shortsSize) : 99 },
+    { k: "pockets", h: "Pockets", v: e => D.POCKET[e.pockets] || "-" },
+    { k: "notes", h: "Notes", v: e => e.notes || "", cls: "notes" },
+    { k: "updatedAt", h: "Last updated", v: e => fmt(e.updatedAt || e.createdAt), sortv: e => e.updatedAt || e.createdAt || "" }
+  ];
+  const cols = () => COLS.filter(c => !c.superOnly || isSuper());
+  $("#fStyle").innerHTML += D.STYLE_KEYS.map(k => `<option value="${k}">${esc(D.STYLES[k])}</option>`).join("");
+
+  function view() {
+    const q = $("#q").value.trim().toLowerCase(), st = $("#fStyle").value, it = $("#fItems").value, pd = $("#fPaid").value;
+    const list = entries.filter(e => (!viewCluster || e.cluster === viewCluster) && (!st || e.kitStyle === st) && (!it || e.items === it) &&
+      (!pd || (pd === "paid" ? !!e.paid : pd === "unpaid" ? !e.paid : method(e) === pd)) &&
+      (!q || [e.fullName, e.jerseyName, e.jerseyNumber, e.notes, e.payComment].join(" ").toLowerCase().includes(q)));
+    const col = COLS.find(c => c.k === sortKey) || COLS[3], key = col.sortv || col.v;
+    return list.sort((a, b) => {
+      const x = key(a), y = key(b);
+      const r = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true });
+      return r * sortDir || String(a.fullName).localeCompare(String(b.fullName));
+    });
+  }
+
+  function render() {
+    if (isSuper()) {
+      $("#ctiles").innerHTML = [{ id: "", name: "All clusters", accent: "#FFD60A" }, ...D.CLUSTERS].map(c => {
+        const l = entries.filter(e => !c.id || e.cluster === c.id), paid = l.filter(e => e.paid);
+        return `<button type="button" class="ctile${viewCluster === c.id ? " on" : ""}" data-c="${c.id}" style="--c:${c.accent}">
+          <b>${esc(c.name)}${c.color ? " · " + esc(c.color) : ""}</b><span><em>${l.length}</em> entries · <em>${paid.length}</em> paid</span>
+          <span>${D.aed(sum(paid))} of ${D.aed(sum(l))}</span></button>`;
+      }).join("");
+    }
+    const list = view(), cs = cols();
+    const cnt = f => list.filter(f).length;
+    $("#stats").innerHTML = [[list.length, list.length === entries.filter(e => !viewCluster || e.cluster === viewCluster).length ? "Entries" : "Shown"],
+      [cnt(e => e.items === "full"), "Full jersey"], [cnt(e => e.items === "upper"), "Upper only"], [cnt(e => e.shortsSize), "Shorts"]]
+      .map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("") +
+      `<div class="stat total"><b>${D.aed(sum(list))}</b><span>To be collected</span></div>` +
+      `<div class="stat ok"><b>${D.aed(sum(list.filter(e => e.paid)))}</b><span>Collected · ${cnt(e => e.paid)} paid</span></div>` +
+      `<div class="stat"><b>${D.aed(sum(list.filter(e => method(e) === "cash")))}</b><span>Cash · ${cnt(e => method(e) === "cash")}</span></div>` +
+      `<div class="stat"><b>${D.aed(sum(list.filter(e => method(e) === "transfer")))}</b><span>Bank transfer · ${cnt(e => method(e) === "transfer")}</span></div>` +
+      `<div class="stat due"><b>${D.aed(sum(list.filter(e => !e.paid)))}</b><span>Outstanding · ${cnt(e => !e.paid)} unpaid</span></div>`;
+    const head = `<thead><tr>${cs.map(c => `<th data-k="${c.k}">${c.h}${!c.nosort && c.k === sortKey ? `<span class="ar">${sortDir > 0 ? "▲" : "▼"}</span>` : ""}</th>`).join("")}</tr></thead>`;
+    const body = list.length ? list.map((e, i) => `<tr>${cs.map(c => `<td class="${c.cls || ""}">${c.html ? c.html(e) : esc(c.v(e, i))}</td>`).join("")}</tr>`).join("")
+      : `<tr><td colspan="${cs.length}" class="empty">${entries.length ? "No entries match your filters." : "No entries yet."}</td></tr>`;
+    const pc = cs.findIndex(c => c.k === "price"), rest = cs.length - pc - 1;
+    const row = (cls, label, amount) => `<tr class="${cls}"><td colspan="${pc}">${label}</td><td class="price">${D.aed(amount)}</td><td colspan="${rest}"></td></tr>`;
+    const foot = list.length ? `<tfoot>${D.PRICE_KEYS.map(k => { const n = list.filter(e => D.priceKey(e.items, e.pockets) === k).length; return n ? row("sub", `${D.PRICE_LABEL[k]} · ${n} × ${P()[k]} AED`, n * P()[k]) : ""; }).join("")}
+      ${row("grand", `Total amount to be collected · ${list.length} entr${list.length === 1 ? "y" : "ies"}`, sum(list))}
+      ${row("sub okrow", `Collected · ${cnt(e => e.paid)} paid`, sum(list.filter(e => e.paid)))}
+      ${row("sub duerow", `Outstanding · ${cnt(e => !e.paid)} unpaid`, sum(list.filter(e => !e.paid)))}</tfoot>` : "";
+    $("#tbl").innerHTML = head + "<tbody>" + body + "</tbody>" + foot;
+  }
+  $("#ctiles").addEventListener("click", e => { const b = e.target.closest(".ctile"); if (!b) return; viewCluster = b.dataset.c; render(); });
+  $("#tbl").addEventListener("click", e => {
+    const th = e.target.closest("th");
+    if (th) { const c = COLS.find(x => x.k === th.dataset.k); if (!c || c.nosort) return; if (sortKey === c.k) sortDir = -sortDir; else { sortKey = c.k; sortDir = 1; } render(); return; }
+    const ed = e.target.closest("[data-edit]"); if (ed) return openEntry(ed.dataset.edit);
+    const pb = e.target.closest("[data-pay]"); if (pb) return openPay(pb.dataset.pay);
+    const vw = e.target.closest("[data-view]"); if (vw) return viewProof(vw.dataset.view);
+  });
+  ["#q", "#fStyle", "#fItems", "#fPaid"].forEach(s => $(s).addEventListener("input", render));
+
+  // ---------- add / edit / move / delete ----------
+  let editId = null, eSleeveTouched = false;
+  const sizeOpts = '<option value="">Choose…</option>' + D.SIZES.map(z => `<option>${z}</option>`).join("");
+  $("#eUSize").innerHTML = sizeOpts; $("#eSSize").innerHTML = sizeOpts;
+  $("#eStyle").innerHTML += D.STYLE_KEYS.map(k => `<option value="${k}">${esc(D.STYLES[k])}</option>`).join("");
+  $("#eCluster").innerHTML = D.CLUSTERS.map(c => `<option value="${c.id}">${esc(c.name)} · ${esc(c.color)}</option>`).join("");
+  function entSync() {
+    const full = $("#eItems").value === "full";
+    $$("#entModal .shortsf").forEach(x => x.classList.toggle("gone", !full));
+    const cl = $("#eCluster").value, n = $("#eNum").value.trim();
+    const taken = n !== "" ? entries.filter(x => x.id !== editId && x.cluster === cl && x.kitStyle === $("#eStyle").value && +x.jerseyNumber === +n) : [];
+    $("#eWarn").textContent = taken.length ? `Number ${n} is already used in this kit in ${D.byId(cl).name} by ${taken.map(t => t.jerseyName || t.fullName).join(", ")}.` : "";
+    const it = $("#eItems").value;
+    $("#ePrice").textContent = it ? "Cost: " + D.aed(D.price({ items: it, pockets: $("#ePockets").value }, P())) : "";
+    const d = editId && entries.find(x => x.id === editId);
+    const moving = d && cl !== d.cluster;
+    $("#moveNote").classList.toggle("gone", !moving);
+    if (moving) $("#moveNote").textContent = `This moves the entry from ${D.byId(d.cluster).name} to ${D.byId(cl).name}.` + (isSuper() ? "" : " It will then leave your list and only that cluster's admin can change it.");
+  }
+  ["#eItems", "#eNum", "#ePockets", "#eCluster"].forEach(id => $(id).addEventListener("input", entSync));
+  $("#eStyle").addEventListener("input", () => { if (!eSleeveTouched && $("#eStyle").value) $("#eSleeves").value = D.defaultSleeve($("#eStyle").value); entSync(); });
+  $("#eSex").addEventListener("input", () => { if (!$("#eStyle").value) { $("#eStyle").value = $("#eSex").value === "Female" ? "volleyball" : "basketball"; $("#eStyle").dispatchEvent(new Event("input")); } });
+  $("#eSleeves").addEventListener("input", () => { eSleeveTouched = true; });
+  $("#eNum").addEventListener("input", e => { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 2); });
+  $("#ePin").addEventListener("input", e => { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 6); });
+  $("#entModal").addEventListener("input", () => { $("#eErr").textContent = ""; });
+  function openEntry(id) {
+    const d = id ? entries.find(x => x.id === id) : null;
+    editId = d ? d.id : null; eSleeveTouched = !!d;
+    $("#entTitle").textContent = d ? "Edit entry" : "Add entry";
+    $("#entSub").textContent = d ? `${d.fullName} · saved straight away, even after the deadline. Change the cluster to move this player.` : "Added by an admin. Works even after the deadline.";
+    $("#eSave").textContent = d ? "Save changes" : "Add entry";
+    $("#eDelete").classList.toggle("gone", !d); $("#eDelete").textContent = "Delete entry"; $("#eDelete").dataset.armed = "";
+    $("#ePinLbl").textContent = d ? `Set a new PIN for the player (optional${d.hasPin ? ", e.g. if they forgot it" : ""})` : "PIN for the player (optional)";
+    const v = (k, x) => d ? (d[k] || "") : x;
+    $("#eCluster").value = v("cluster", isSuper() ? (viewCluster || "A") : auth.cluster);
+    $("#eName").value = v("fullName", ""); $("#eSex").value = v("sex", ""); $("#eStyle").value = v("kitStyle", ""); $("#eItems").value = v("items", "");
+    $("#eSleeves").value = v("sleeves", ""); $("#eJName").value = v("jerseyName", ""); $("#eNum").value = v("jerseyNumber", "");
+    $("#eUSize").value = v("upperSize", ""); $("#eSSize").value = v("shortsSize", ""); $("#ePockets").value = v("pockets", ""); $("#eNotes").value = v("notes", ""); $("#ePin").value = "";
+    $("#eErr").textContent = ""; entSync();
+    $("#entModal").classList.remove("gone"); setTimeout(() => $("#eName").focus(), 50);
+  }
+  $("#addBtn").addEventListener("click", () => openEntry(null));
+  $("#eCancel").addEventListener("click", () => $("#entModal").classList.add("gone"));
+  $("#eSave").addEventListener("click", async () => {
+    const full = $("#eItems").value === "full";
+    const entry = { cluster: $("#eCluster").value, fullName: $("#eName").value.trim(), sex: $("#eSex").value, kitStyle: $("#eStyle").value, items: $("#eItems").value,
+      sleeves: $("#eSleeves").value, jerseyName: $("#eJName").value.trim().toUpperCase(), jerseyNumber: $("#eNum").value.trim(), upperSize: $("#eUSize").value,
+      shortsSize: full ? $("#eSSize").value : "", pockets: full ? $("#ePockets").value : "", notes: $("#eNotes").value.trim() };
+    const missing = [[!entry.fullName, "full name"], [!entry.sex, "sex"], [!entry.kitStyle, "kit style"], [!entry.items, "order"], [!entry.sleeves, "sleeves"],
+      [!entry.jerseyName, "name on jersey"], [!/^\d{1,2}$/.test(entry.jerseyNumber), "number (0–99)"], [!entry.upperSize, "jersey size"],
+      [full && !entry.shortsSize, "shorts size"], [full && !entry.pockets, "pockets"]].filter(x => x[0]).map(x => x[1]);
+    if (missing.length) { $("#eErr").textContent = "Please fill in: " + missing.join(", ") + "."; return; }
+    const pin = $("#ePin").value;
+    if (pin && !/^\d{4,6}$/.test(pin)) { $("#eErr").textContent = "PIN must be 4 to 6 digits, or leave it empty."; return; }
+    const b = $("#eSave"), label = b.textContent; b.disabled = true; b.textContent = "Saving…";
+    try {
+      if (editId) await call("update", { id: editId, entry, newPin: pin }); else await call("create", { entry, pin });
+      $("#entModal").classList.add("gone");
+      toast(editId ? (entries.find(x => x.id === editId) || {}).cluster !== entry.cluster ? `Moved to ${D.byId(entry.cluster).name}` : "Entry updated" : `Added ${entry.fullName}`);
+      await refresh();
+    } catch (err) { $("#eErr").textContent = D.errText(err); }
+    finally { b.disabled = false; b.textContent = label; }
+  });
+  $("#eDelete").addEventListener("click", async () => {
+    const b = $("#eDelete");
+    if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "Click again to delete permanently"; return; }
+    b.disabled = true;
+    try { await call("delete", { id: editId }); $("#entModal").classList.add("gone"); toast("Entry deleted"); await refresh(); }
+    catch (err) { $("#eErr").textContent = D.errText(err); }
+    finally { b.disabled = false; }
+  });
+
+  // ---------- payments ----------
+  let payTarget = null;
+  const setPay = v => { $$("#payModal .opt").forEach(o => o.classList.toggle("on", o.dataset.v === v)); payTarget.choice = v; };
+  function openPay(id) {
+    const e = entries.find(x => x.id === id); if (!e) return;
+    payTarget = { id, choice: "" };
+    $("#payWho").textContent = `${e.fullName} · ${e.jerseyName} #${e.jerseyNumber} · ${D.byId(e.cluster).name} · ${D.aed(price(e))}`;
+    setPay(!e.paid ? "unpaid" : method(e) === "other" ? "" : method(e));
+    $("#payComment").value = e.payComment || "";
+    $("#payProof").innerHTML = e.hasProof ? `Bank transfer proof uploaded · <a href="#" data-view="${esc(e.id)}" style="color:#ffe5b4">View proof</a>` : "No proof uploaded";
+    $("#payErr").textContent = ""; $("#payModal").classList.remove("gone");
+  }
+  $$("#payModal .opt").forEach(o => o.addEventListener("click", () => setPay(o.dataset.v)));
+  $("#payProof").addEventListener("click", e => { const a = e.target.closest("[data-view]"); if (a) { e.preventDefault(); viewProof(a.dataset.view); } });
+  $("#payCancel").addEventListener("click", () => $("#payModal").classList.add("gone"));
+  $("#paySave").addEventListener("click", async () => {
+    const c = payTarget && payTarget.choice;
+    if (!c) { $("#payErr").textContent = "Choose cash, bank transfer or unpaid."; return; }
+    const b = $("#paySave"); b.disabled = true; b.textContent = "Saving…";
+    try {
+      await call("setPaid", { id: payTarget.id, paid: c !== "unpaid", paidBy: c === "unpaid" ? "" : c, comment: $("#payComment").value });
+      $("#payModal").classList.add("gone"); toast(c === "unpaid" ? "Marked unpaid" : c === "cash" ? "Saved · paid by cash" : "Saved · paid by bank transfer"); await refresh();
+    } catch (err) { $("#payErr").textContent = D.errText(err); }
+    finally { b.disabled = false; b.textContent = "Save"; }
+  });
+
+  // ---------- proof viewer ----------
+  async function viewProof(id) {
+    const e = entries.find(x => x.id === id); if (!e) return;
+    $("#viewTitle").textContent = `Proof · ${e.fullName}`;
+    $("#viewer").innerHTML = '<span class="sub">Loading…</span>'; $("#viewModal").classList.remove("gone");
+    try {
+      const j = await call("proofData", { id });
+      const bytes = Uint8Array.from(atob(j.data), ch => ch.charCodeAt(0));
+      const url = URL.createObjectURL(new Blob([bytes], { type: j.mime }));
+      $("#viewer").innerHTML = /pdf/.test(j.mime) ? `<iframe src="${url}"></iframe>` : `<img src="${url}" alt="Proof of payment">`;
+      $("#viewDl").href = url; $("#viewDl").download = `Proof - ${e.cluster} - ${e.jerseyName} ${e.jerseyNumber} - ${e.fullName}.${/pdf/.test(j.mime) ? "pdf" : (j.mime.split("/")[1] || "jpg")}`;
+    } catch (err) { $("#viewer").innerHTML = `<span class="err">${esc(D.errText(err))}</span>`; }
+  }
+  $("#viewClose").addEventListener("click", () => $("#viewModal").classList.add("gone"));
+  $$(".modalbg").forEach(m => m.addEventListener("click", e => { if (e.target === m) m.classList.add("gone"); }));
+
+  // ---------- settings ----------
+  const dubaiInput = ms => new Date(ms + 4 * 3600 * 1000).toISOString().slice(0, 16);
+  let dlDirty = false;
+  $("#dlInput").addEventListener("input", () => { dlDirty = true; });
+  function renderSettings(first) {
+    if (!isSuper()) return;
+    const ms = Date.parse(settings.deadline || "");
+    $("#dlNow").textContent = ms ? `Current: ${D.fmtDeadline(ms, true)} · ${ms > Date.now() ? "open" : "closed"}` : "Current: no deadline (always open)";
+    if (!dlDirty) $("#dlInput").value = ms ? dubaiInput(ms) : "";
+    if (first) { $("#pUpper").value = P().upper; $("#pFull").value = P().full; $("#pFullP").value = P().full_pockets; }
+    $("#pwRows").innerHTML = D.CLUSTERS.map(c => `<div class="pwrow"><span class="cl"><i style="background:${c.accent}"></i>${esc(c.name)}<small style="flex-basis:100%;padding-left:18px">${settings.adminsSet && settings.adminsSet[c.id] ? "Password set" : "Not set yet"}</small></span>
+      <input type="password" data-pw="${c.id}" placeholder="New password" maxlength="40" autocomplete="new-password"><button class="btn ghost sm" type="button" data-pwsave="${c.id}">Set</button></div>`).join("");
+    $("#designGrid").innerHTML = D.CLUSTERS.map(c => `<div class="dcol" style="--c:${c.accent}"><h3>${esc(c.name)} · ${esc(c.color)}</h3>
+      ${D.STYLE_KEYS.map(k => { const has = ((settings.designs || {})[c.id] || {})[k];
+        return `<div class="dslot"><b>${esc(D.STYLES[k])}</b><div class="thumb" data-thumb="${c.id}:${k}">${has ? "Loading…" : "No design yet"}</div>
+          <div class="row"><label class="btn ghost sm">${has ? "Replace" : "Upload"}<input type="file" accept="image/*" data-dup="${c.id}:${k}"></label>
+          ${has ? `<button class="btn danger sm" type="button" data-drm="${c.id}:${k}">Remove</button>` : ""}</div></div>`; }).join("")}</div>`).join("");
+    $$("[data-thumb]").forEach(async t => {
+      const [c, k] = t.dataset.thumb.split(":"), stamp = ((settings.designs || {})[c] || {})[k];
+      if (!stamp) return;
+      try { const url = await D.design(c, k, stamp); t.innerHTML = `<img src="${url}" alt="">`; } catch { t.textContent = "Couldn't load"; }
+    });
+  }
+  const setMsg = (el, ok, t) => { el.innerHTML = `<span class="${ok ? "okmsg" : "err"}">${esc(t)}</span>`; };
+  async function saveSettings(payload, okText) {
+    try { const j = await call("saveSettings", payload); settings = Object.assign(settings, j.settings || {}); dlDirty = false; renderSettings(true); render(); setMsg($("#setMsg"), true, okText); }
+    catch (err) { setMsg($("#setMsg"), false, D.errText(err)); }
+  }
+  $("#dlSave").addEventListener("click", () => {
+    const v = $("#dlInput").value;
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v)) { setMsg($("#setMsg"), false, "Pick a date and time."); return; }
+    saveSettings({ deadline: `${v}:${v.endsWith(":59") ? "59" : "00"}+04:00` }, "✓ Deadline saved. The countdown updates for everyone.");
+  });
+  $("#dlClear").addEventListener("click", () => saveSettings({ deadline: "" }, "✓ Deadline removed. Registration stays open."));
+  $("#priceSave").addEventListener("click", () => {
+    const pr = { upper: +$("#pUpper").value, full: +$("#pFull").value, full_pockets: +$("#pFullP").value };
+    if (Object.values(pr).some(n => !isFinite(n) || n < 0)) { setMsg($("#setMsg"), false, "Enter valid prices."); return; }
+    saveSettings({ prices: pr }, "✓ Prices saved.");
+  });
+  $("#pwRows").addEventListener("click", async e => {
+    const b = e.target.closest("[data-pwsave]"); if (!b) return;
+    const c = b.dataset.pwsave, inp = document.querySelector(`[data-pw="${c}"]`), np = inp.value;
+    if (np.length < 4) { setMsg($("#pwMsg"), false, "Use at least 4 characters."); return; }
+    b.disabled = true;
+    try { const j = await call("setAdminPassword", { cluster: c, newPassword: np }); settings = Object.assign(settings, j.settings || {}); renderSettings(); setMsg($("#pwMsg"), true, `✓ ${D.byId(c).name} admin password set. Share it with that team admin.`); }
+    catch (err) { setMsg($("#pwMsg"), false, D.errText(err)); }
+    finally { b.disabled = false; }
+  });
+  $("#designGrid").addEventListener("change", async e => {
+    const inp = e.target.closest("[data-dup]"); if (!inp || !inp.files[0]) return;
+    const [c, k] = inp.dataset.dup.split(":"), thumb = document.querySelector(`[data-thumb="${c}:${k}"]`);
+    thumb.textContent = "Uploading…";
+    try {
+      const f = await D.readFile(inp.files[0], { allowPdf: false, maxPx: 2200 });
+      const j = await call("uploadDesign", { cluster: c, kitStyle: k, fileName: f.fileName, mimeType: f.mimeType, data: f.data });
+      settings = Object.assign(settings, j.settings || {}); renderSettings(); toast(`${D.byId(c).name} ${D.STYLES[k]} design uploaded`);
+    } catch (err) { thumb.textContent = D.errText(err); }
+  });
+  $("#designGrid").addEventListener("click", async e => {
+    const b = e.target.closest("[data-drm]"); if (!b) return;
+    if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "Confirm"; return; }
+    const [c, k] = b.dataset.drm.split(":");
+    try { const j = await call("removeDesign", { cluster: c, kitStyle: k }); settings = Object.assign(settings, j.settings || {}); renderSettings(); toast("Design removed"); }
+    catch (err) { toast(D.errText(err)); }
+  });
+  $("#npSave").addEventListener("click", async () => {
+    const a = $("#np1").value, b2 = $("#np2").value;
+    if (a.length < 4) { setMsg($("#npMsg"), false, "Use at least 4 characters."); return; }
+    if (a !== b2) { setMsg($("#npMsg"), false, "The two passwords don't match."); return; }
+    try { await call("changePassword", { newPassword: a }); auth.password = a; try { sessionStorage.setItem("dj-admin", JSON.stringify(auth)); } catch {} $("#np1").value = $("#np2").value = ""; setMsg($("#npMsg"), true, "✓ Password updated."); }
+    catch (err) { setMsg($("#npMsg"), false, D.errText(err)); }
+  });
+
+  // ---------- PDF ----------
+  function buildPdf(tailor) {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+    const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight();
+    const list = view(), total = sum(list);
+    const ORANGE = [255, 77, 0], DARK = [32, 38, 52], PEACH = [255, 229, 180], YEL = [255, 214, 10];
+    const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+    const scope = viewCluster ? D.byId(viewCluster).name : "All clusters";
+    const today = new Date().toLocaleString("en-GB", { timeZone: "Asia/Dubai", day: "2-digit", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    const header = () => {
+      doc.setFillColor(20, 26, 37); doc.rect(0, 0, W, 22, "F");
+      [[0, "#2F6BFF"], [1, "#22B26A"], [2, "#E9EEF5"], [3, "#E5323B"]].forEach(([i, c]) => { doc.setFillColor(...hex(c)); doc.rect(10 + i * 4, 5, 4, 12, "F"); });
+      doc.setTextColor(255); doc.setFont("helvetica", "bold"); doc.setFontSize(15);
+      doc.text(tailor ? "DISTRICT JERSEYS · PRODUCTION LIST" : "DISTRICT JERSEYS · ENTRIES", 30, 11);
+      doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(200);
+      doc.text(`${scope} · ${list.length} entr${list.length === 1 ? "y" : "ies"}${tailor ? "" : " · To be collected " + D.aed(total)}`, 30, 16.5);
+      doc.text(today, W - 10, 13, { align: "right" });
+    };
+    const base = { fontSize: 8.6, cellPadding: 1.8, lineColor: [210, 214, 222], lineWidth: .2, textColor: [25, 25, 25], overflow: "linebreak" };
+    header();
+    let y = 28;
+    const ensure = need => { if (y > H - need) { doc.addPage(); header(); y = 28; return true; } return false; };
+    const clusters = D.CLUSTERS.filter(c => list.some(e => e.cluster === c.id));
+    if (!list.length) { doc.setTextColor(90); doc.setFontSize(11); doc.text("No entries match the current filters.", 10, 36); y = 44; }
+    clusters.forEach(c => {
+      const cl = list.filter(e => e.cluster === c.id);
+      ensure(50);
+      doc.setFillColor(...hex(c.id === "C" ? "#C9D2DE" : c.accent)); doc.rect(8, y, W - 16, 10, "F");
+      doc.setTextColor(...(c.id === "C" ? [12, 16, 24] : [255, 255, 255])); doc.setFont("helvetica", "bold"); doc.setFontSize(13);
+      doc.text(`${c.name.toUpperCase()} · ${c.color.toUpperCase()}`, 11, y + 6.8);
+      doc.setFontSize(9.5); doc.setFont("helvetica", "normal");
+      doc.text(`${cl.length} player${cl.length === 1 ? "" : "s"}${tailor ? "" : " · " + D.aed(sum(cl))}`, W - 11, y + 6.8, { align: "right" });
+      y += 14;
+      D.STYLE_KEYS.forEach(st => ["full", "upper"].forEach(it => {
+        const rows = cl.filter(e => e.kitStyle === st && e.items === it);
+        if (!rows.length) return;
+        ensure(28);
+        doc.setTextColor(25); doc.setFont("helvetica", "bold"); doc.setFontSize(10.5);
+        doc.text(`${D.STYLES[st]} · ${D.ITEMS[it]} · ${rows.length}`, 9, y);
+        if (!tailor) {
+          const parts = D.PRICE_KEYS.map(k => [k, rows.filter(e => D.priceKey(e.items, e.pockets) === k).length]).filter(([, n]) => n);
+          doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(110);
+          doc.text(parts.map(([k, n]) => `${n} × ${D.aed(P()[k])}`).join(" + ") + ` = ${D.aed(sum(rows))}`, W - 9, y, { align: "right" });
+        }
+        y += 2.5;
+        const full = it === "full";
+        const colsP = [
+          { h: "#", v: (e, i) => i + 1, st: { cellWidth: 8, halign: "center" } },
+          { h: "Full name", v: e => e.fullName, st: { cellWidth: tailor ? 52 : 40 } },
+          { h: "Sex", v: e => e.sex, st: { cellWidth: 15 } },
+          ...(tailor ? [] : [
+            { h: "Paid", v: e => e.paid ? (method(e) === "cash" ? "Cash" : method(e) === "transfer" ? "Transfer" : "Paid") : "", st: { cellWidth: 17, halign: "center", fontStyle: "bold", textColor: [20, 140, 80] } },
+            { h: "Payment note", v: e => e.payComment || "", st: { cellWidth: 30 } }]),
+          { h: "Sleeves", v: e => D.SLEEVE[e.sleeves] || "-", st: { cellWidth: 24 } },
+          { h: "Name on jersey", v: e => e.jerseyName, st: { cellWidth: 32, fontStyle: "bold" } },
+          { h: "No.", v: e => e.jerseyNumber, st: { cellWidth: 11, halign: "center", fontStyle: "bold" } },
+          { h: "Jersey size", v: e => e.upperSize, st: { cellWidth: 17, halign: "center" } },
+          ...(full ? [{ h: "Shorts size", v: e => e.shortsSize, st: { cellWidth: 17, halign: "center" } }, { h: "Pockets", v: e => D.POCKET[e.pockets] || "-", st: { cellWidth: 27 } }] : []),
+          { h: "Notes", v: e => e.notes || "", st: {} }
+        ];
+        doc.autoTable({
+          startY: y, theme: "grid", margin: { left: 8, right: 8, top: 28, bottom: 14 },
+          head: [colsP.map(c2 => c2.h)], body: rows.map((e, i) => colsP.map(c2 => String(c2.v(e, i)))),
+          styles: base, headStyles: { fillColor: DARK, textColor: 255, fontStyle: "bold" }, alternateRowStyles: { fillColor: [247, 248, 251] },
+          columnStyles: Object.fromEntries(colsP.map((c2, i) => [i, c2.st])), didDrawPage: header
+        });
+        y = doc.lastAutoTable.finalY + 8;
+      }));
+    });
+
+    ensure(60);
+    doc.setFillColor(...DARK); doc.rect(8, y, W - 16, 9, "F");
+    doc.setTextColor(255); doc.setFont("helvetica", "bold"); doc.setFontSize(12);
+    doc.text(tailor ? "QUANTITIES BY SIZE" : "SUMMARY", 11, y + 6.2); y += 12;
+    if (tailor) {
+      const rowsQ = [], colTot = D.SIZES.map(() => 0); let grand = 0;
+      const add = (label, m, key) => { if (!m.length) return; const c = D.SIZES.map(z => m.filter(e => e[key] === z).length); c.forEach((n, i) => colTot[i] += n); grand += m.length; rowsQ.push([label, ...c.map(n => n || ""), m.length]); };
+      D.CLUSTERS.forEach(c => D.STYLE_KEYS.forEach(st => {
+        ["with", "without"].forEach(sl => add(`${c.id} · Jersey · ${D.STYLES[st]} · ${D.SLEEVE[sl]}`, list.filter(e => e.cluster === c.id && e.kitStyle === st && e.sleeves === sl), "upperSize"));
+        ["with", "without"].forEach(pk => add(`${c.id} · Shorts · ${D.STYLES[st]} · ${D.POCKET[pk]}`, list.filter(e => e.cluster === c.id && e.kitStyle === st && e.shortsSize && e.pockets === pk), "shortsSize"));
+      }));
+      doc.autoTable({
+        startY: y, theme: "grid", margin: { left: 8, right: 8, top: 28, bottom: 14 },
+        head: [["Item", ...D.SIZES, "Total"]], body: rowsQ.length ? rowsQ : [["No pieces", ...D.SIZES.map(() => ""), ""]],
+        foot: [["Total pieces", ...colTot.map(n => n || ""), grand]],
+        styles: { ...base, fontSize: 9.2, cellPadding: 2 }, headStyles: { fillColor: ORANGE, textColor: 255, fontStyle: "bold", halign: "center" },
+        footStyles: { fillColor: PEACH, textColor: [20, 20, 20], fontStyle: "bold", halign: "center" },
+        columnStyles: Object.fromEntries([[0, { cellWidth: 110, halign: "left" }], ...D.SIZES.map((_, i) => [i + 1, { halign: "center" }]), [D.SIZES.length + 1, { halign: "center", fontStyle: "bold" }]]),
+        didParseCell: d => { if ((d.section === "head" || d.section === "foot") && d.column.index === 0) d.cell.styles.halign = "left"; },
+        didDrawPage: header
+      });
+    } else {
+      const body = [];
+      D.CLUSTERS.forEach(c => D.PRICE_KEYS.forEach(k => { const n = list.filter(e => e.cluster === c.id && D.priceKey(e.items, e.pockets) === k).length; if (n) body.push([c.name, D.PRICE_LABEL[k], n, D.aed(P()[k]), D.aed(n * P()[k])]); }));
+      const f = (l, m) => [l, "", m.length, "", D.aed(sum(m))];
+      doc.autoTable({
+        startY: y, theme: "grid", tableWidth: 190, margin: { left: 8, right: 8, top: 28, bottom: 14 },
+        head: [["Cluster", "Order", "Qty", "Unit price", "Amount"]], body,
+        foot: [f("Total to be collected", list), f("Collected (paid)", list.filter(e => e.paid)), f("   Paid by cash", list.filter(e => method(e) === "cash")),
+               f("   Paid by bank transfer", list.filter(e => method(e) === "transfer")), f("Outstanding (unpaid)", list.filter(e => !e.paid))],
+        styles: { ...base, fontSize: 9.5, cellPadding: 2.2 }, headStyles: { fillColor: ORANGE, textColor: 255, fontStyle: "bold" },
+        footStyles: { fillColor: PEACH, textColor: [20, 20, 20], fontStyle: "bold" },
+        columnStyles: { 0: { cellWidth: 50 }, 1: { cellWidth: 62 }, 2: { halign: "center" }, 3: { halign: "right" }, 4: { halign: "right" } },
+        didDrawPage: header
+      });
+    }
+    const pages = doc.getNumberOfPages();
+    for (let i = 1; i <= pages; i++) { doc.setPage(i); doc.setFontSize(8); doc.setTextColor(140); doc.text(`District Jerseys · ${scope} · Page ${i} of ${pages}`, W / 2, H - 6, { align: "center" }); }
+    return doc.output("blob");
+  }
+  function savePdf(tailor) {
+    if (!window.jspdf) { toast("PDF tools didn't load. Check your connection and reload."); return; }
+    try {
+      const blob = buildPdf(tailor), a = document.createElement("a");
+      const scope = viewCluster ? D.byId(viewCluster).name.replace(" ", "-") : "All-clusters";
+      a.href = URL.createObjectURL(blob); a.download = `District-Jerseys-${scope}-${tailor ? "production-list" : "entries"}-${new Date().toISOString().slice(0, 10)}.pdf`;
+      document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    } catch (err) { console.error(err); toast("Couldn't create the PDF."); }
+  }
+  $("#pdfBtn").addEventListener("click", () => savePdf(false));
+  $("#pdfTailorBtn").addEventListener("click", () => savePdf(true));
+
+  // ---------- resume session ----------
+  let saved = null; try { saved = JSON.parse(sessionStorage.getItem("dj-admin") || "null"); } catch {}
+  if (!D.API_URL) $("#loginErr").textContent = "The portal isn't connected to its Google Sheet yet.";
+  else if (saved && saved.role && saved.password) D.post("login", { auth: saved }).then(() => enter(saved)).catch(() => { try { sessionStorage.removeItem("dj-admin"); } catch {} });
+})();
+</script>
+</body>
+</html>
