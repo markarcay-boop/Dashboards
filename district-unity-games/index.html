@@ -343,9 +343,11 @@ const safeImg = s => /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(s||"
 const photoSrc = (p, w) => p.photoId ? `https://drive.google.com/thumbnail?id=${encodeURIComponent(p.photoId)}&sz=w${w||400}` : safeImg(p.photo);
 const hasPhoto = p => !!(p.photoId || safeImg(p.photo));
 const photoCache = {};
+// A session token once the new script is deployed; the password before that.
+const cred = teamId => { const v = state.auth[teamId] || ""; return v.length >= 32 ? {token:v} : {password:v}; };
 function mediaCreds(teamId, extra){
   return Object.assign(state.sAuth ? Object.assign({}, state.sAuth) :
-    {username:(teamOf(teamId)||{}).name, token:state.auth[teamId]}, {team:teamId}, extra || {});
+    Object.assign({username:(teamOf(teamId)||{}).name}, cred(teamId)), {team:teamId}, extra || {});
 }
 async function prefetchPhotos(teamId, players){
   const need = players.filter(p => !safeImg(p.photo) && p.photoId && photoCache[p.id] === undefined).map(p => p.id);
@@ -392,13 +394,13 @@ async function mockApi(action, p){
   const set = Object.assign({open:true, roster:{}, locked:[]}, s.settings[p.team] || {});
   const pub = x => { const o = Object.assign({}, x); delete o.docEid; delete o.docIns;
     return Object.assign(o, {hasEid: !!x.docEid, hasIns: !!x.docIns}); };
-  const tokOk = (scope) => String(p.token||"") === "preview-token-" + scope || String(p.token||"") === "preview-token-super";
+  const tokOk = (scope) => { const v = String(p.token||""); return v.indexOf("preview-token-" + scope + "-") === 0 || v.indexOf("preview-token-super-") === 0; };
   const auth = () => { if(!tokOk(p.team) && p.password !== "demo") throw new Error("Wrong username or password."); };
   const sup = () => { if(!tokOk("super") && (norm(p.username) !== "superadmin" || p.password !== "demo")) throw new Error("Wrong username or password."); };
   if(action === "login"){
     const who = String(p.username||"").trim().toLowerCase();
     if(p.password !== "demo") throw new Error("Wrong username or password.");
-    return {ok:true, token:"preview-token-" + (who === "superadmin" ? "super" : p.team), expiresInHours:8};
+    return {ok:true, token:"preview-token-" + (who === "superadmin" ? "super" : p.team) + "-" + "p".repeat(32), expiresInHours:8};
   }
   if(action === "logout") return {ok:true};
   if(action === "overview"){ sup(); return {players: s.players.map(pub)}; }
@@ -923,7 +925,7 @@ function initSig(cv, onInk){
 /* ================= admin ================= */
 async function loadTeam(){
   const team = state.team;
-  const r = await api("list", {team, username: teamOf(team).name, token: state.auth[team]});
+  const r = await api("list", Object.assign({team, username: teamOf(team).name}, cred(team)));
   r.players.sort((a,b) => a.fullName.localeCompare(b.fullName));
   r.settings = Object.assign({open:true, roster:{}, locked:[]}, r.settings || {});
   r.settings.roster = r.settings.roster || {}; r.settings.locked = r.settings.locked || [];
@@ -952,8 +954,14 @@ function renderAdmin(){
       btn.disabled = true; btn.textContent = "Signing in…";
       state.team = x.id;
       try{
-        const g = await api("login", {team:x.id, username:x.name, password:$("#lp").value});
-        state.auth[x.id] = g.token;          // the password itself is not kept
+        const pw = $("#lp").value;
+        try{
+          const g = await api("login", {team:x.id, username:x.name, password:pw});
+          state.auth[x.id] = g.token;        // the password itself is not kept
+        }catch(e){
+          if(!/Unknown action/i.test(e.message)) throw e;
+          state.auth[x.id] = pw;             // older backend still deployed
+        }
         $("#lp").value = "";
         await loadTeam(); state.atab = "status"; render();
       }
@@ -1032,7 +1040,7 @@ function renderSettings(d, t){
     const roster = {}; $$("[data-roster]").forEach(a => { const l = a.value.split("\n").map(x => x.trim()).filter(Boolean).slice(0,60); if(l.length) roster[a.dataset.roster] = l; });
     const locked = $$("[data-lock]").filter(c => c.checked).map(c => c.dataset.lock);
     const settings = {open: $("#sOpen").checked, roster, locked}, btn = $("#sSave"); btn.disabled = true;
-    try{ await api("saveSettings",{team:t.id, token:state.auth[t.id], settings}); d.settings = settings; state.status[t.id] = {open:settings.open, locked}; $("#smsg").innerHTML = `<div class="msg ok">Settings saved.</div>`; }
+    try{ await api("saveSettings",Object.assign({team:t.id, settings}, cred(t.id))); d.settings = settings; state.status[t.id] = {open:settings.open, locked}; $("#smsg").innerHTML = `<div class="msg ok">Settings saved.</div>`; }
     catch(err){ $("#smsg").innerHTML = `<div class="msg err">${esc(err.message)}</div>`; }
     btn.disabled = false;
   };
@@ -1042,7 +1050,7 @@ function renderSettings(d, t){
     if(a.length < 10){ m.innerHTML = `<div class="msg err">Use at least 10 characters. Three unrelated words joined by hyphens works well.</div>`; return; }
     if(a !== b2){ m.innerHTML = `<div class="msg err">The two passwords don't match.</div>`; return; }
     try{
-      await api("changePassword",{team:t.id, token:state.auth[t.id], currentPassword:cur, newPassword:a});
+      await api("changePassword",Object.assign({team:t.id, currentPassword:cur, newPassword:a}, cred(t.id)));
       delete state.auth[t.id]; delete state.data[t.id]; state.team = null;
       alert("Password updated. Everyone signed in as this team has been signed out — sign in again with the new password.");
       render();
@@ -1070,7 +1078,7 @@ function openPlayer(id){
     const btn = e.target;
     if(!btn.dataset.sure){ btn.dataset.sure = 1; btn.textContent = "Tap again to permanently remove"; return; }
     btn.disabled = true;
-    try{ await api("deletePlayer",{team:t.id, token:state.auth[t.id], id:p.id}); d.players = d.players.filter(x => x.id !== p.id); close(); render(); }
+    try{ await api("deletePlayer",Object.assign({team:t.id, id:p.id}, cred(t.id))); d.players = d.players.filter(x => x.id !== p.id); close(); render(); }
     catch(err){ $("#mmsg").innerHTML = `<div class="msg err">${esc(err.message)}</div>`; btn.disabled = false; }
   };
 }
@@ -1095,8 +1103,14 @@ function renderSuper(){
     $("#slogin").onsubmit = async e => {
       e.preventDefault(); const btn = $("#sbtn"); btn.disabled = true; btn.textContent = "Signing in…";
       try{
-        const g = await api("login", {username: $("#su").value.trim(), password: $("#sp").value});
-        state.sAuth = {username: $("#su").value.trim(), token: g.token};
+        const who = $("#su").value.trim(), pw = $("#sp").value;
+        try{
+          const g = await api("login", {username: who, password: pw});
+          state.sAuth = {username: who, token: g.token};
+        }catch(e){
+          if(!/Unknown action/i.test(e.message)) throw e;
+          state.sAuth = {username: who, password: pw};
+        }
         $("#sp").value = "";
         await loadSuper(); render();
       }
@@ -1294,7 +1308,7 @@ function galCanDelete(it){
 }
 function galCreds(it){
   return state.sAuth ? Object.assign({}, state.sAuth, {id:it.id})
-    : {username:(teamOf(it.team)||{}).name, token:state.auth[it.team], team:it.team, id:it.id};
+    : Object.assign({username:(teamOf(it.team)||{}).name, team:it.team, id:it.id}, cred(it.team));
 }
 async function loadGallery(force){
   if(state.gal.items && !force) return;
@@ -1600,7 +1614,7 @@ async function galleryPdf(team, sport, players){
 }
 async function fetchDocs(teamId, id){
   const creds = state.sAuth ? Object.assign({}, state.sAuth, {team:teamId, id})
-    : {username:(teamOf(teamId)||{}).name, token:state.auth[teamId], team:teamId, id};
+    : Object.assign({username:(teamOf(teamId)||{}).name, team:teamId, id}, cred(teamId));
   try{ return await api("playerDocs", creds); }catch(e){ return {eid:"", ins:""}; }
 }
 // One player: profile and signed oath, then a page per supporting document.
