@@ -345,7 +345,7 @@ const hasPhoto = p => !!(p.photoId || safeImg(p.photo));
 const photoCache = {};
 function mediaCreds(teamId, extra){
   return Object.assign(state.sAuth ? Object.assign({}, state.sAuth) :
-    {username:(teamOf(teamId)||{}).name, password:state.auth[teamId]}, {team:teamId}, extra || {});
+    {username:(teamOf(teamId)||{}).name, token:state.auth[teamId]}, {team:teamId}, extra || {});
 }
 async function prefetchPhotos(teamId, players){
   const need = players.filter(p => !safeImg(p.photo) && p.photoId && photoCache[p.id] === undefined).map(p => p.id);
@@ -371,7 +371,17 @@ async function api(action, payload){
   try{ res = await fetch(API_URL, {method:"POST", body: JSON.stringify({action, ...payload})}); }
   catch(e){ throw new Error("Could not reach the server. Check your connection and try again."); }
   let j; try{ j = await res.json(); }catch(e){ throw new Error("The server sent an unexpected reply. Please try again."); }
-  if(!j.ok) throw new Error(j.error || "Request failed.");
+  if(!j.ok){
+    if(String(j.error).indexOf("SESSION_EXPIRED") >= 0){
+      // the eight-hour admin session ran out: drop it and send them back to sign in
+      if(payload && payload.team) delete state.auth[payload.team];
+      if(state.sAuth) state.sAuth = null;
+      state.sData = null; state.team = state.team && state.auth[state.team] ? state.team : null;
+      try{ render(); }catch(e){}
+      throw new Error("Your session has expired. Please sign in again.");
+    }
+    throw new Error(j.error || "Request failed.");
+  }
   return j;
 }
 function mockStore(){ try{ return JSON.parse(localStorage.getItem("ugdist_demo_v1")) || {players:[],settings:{}}; }catch(e){ return {players:[],settings:{}}; } }
@@ -382,8 +392,15 @@ async function mockApi(action, p){
   const set = Object.assign({open:true, roster:{}, locked:[]}, s.settings[p.team] || {});
   const pub = x => { const o = Object.assign({}, x); delete o.docEid; delete o.docIns;
     return Object.assign(o, {hasEid: !!x.docEid, hasIns: !!x.docIns}); };
-  const auth = () => { if(p.password !== "demo") throw new Error("Wrong username or password."); };
-  const sup = () => { if(norm(p.username) !== "superadmin" || p.password !== "demo") throw new Error("Wrong username or password."); };
+  const tokOk = (scope) => String(p.token||"") === "preview-token-" + scope || String(p.token||"") === "preview-token-super";
+  const auth = () => { if(!tokOk(p.team) && p.password !== "demo") throw new Error("Wrong username or password."); };
+  const sup = () => { if(!tokOk("super") && (norm(p.username) !== "superadmin" || p.password !== "demo")) throw new Error("Wrong username or password."); };
+  if(action === "login"){
+    const who = String(p.username||"").trim().toLowerCase();
+    if(p.password !== "demo") throw new Error("Wrong username or password.");
+    return {ok:true, token:"preview-token-" + (who === "superadmin" ? "super" : p.team), expiresInHours:8};
+  }
+  if(action === "logout") return {ok:true};
   if(action === "overview"){ sup(); return {players: s.players.map(pub)}; }
   if(action === "superDelete"){ sup(); s.players = s.players.filter(x => x.id !== p.id); mockSave(s); return {}; }
   if(action === "updatePlayer"){
@@ -413,7 +430,7 @@ async function mockApi(action, p){
     mockSave(s); return {};
   }
   if(action === "galleryDelete"){
-    const ok = norm(p.username) === "superadmin" ? p.password === "demo" : p.password === "demo";
+    const ok = tokOk("super") || tokOk(p.team) || p.password === "demo";
     if(!ok) throw new Error("Wrong username or password.");
     s.gallery = (s.gallery || []).filter(x => x.id !== p.id); mockSave(s); return {};
   }
@@ -906,7 +923,7 @@ function initSig(cv, onInk){
 /* ================= admin ================= */
 async function loadTeam(){
   const team = state.team;
-  const r = await api("list", {team, username: teamOf(team).name, password: state.auth[team]});
+  const r = await api("list", {team, username: teamOf(team).name, token: state.auth[team]});
   r.players.sort((a,b) => a.fullName.localeCompare(b.fullName));
   r.settings = Object.assign({open:true, roster:{}, locked:[]}, r.settings || {});
   r.settings.roster = r.settings.roster || {}; r.settings.locked = r.settings.locked || [];
@@ -933,8 +950,13 @@ function renderAdmin(){
       const btn = $("#lbtn"), msg = $("#lmsg"), x = teamOf($("#lteam").value); msg.innerHTML = "";
       if(!x){ msg.innerHTML = `<div class="msg err">Choose your team first.</div>`; return; }
       btn.disabled = true; btn.textContent = "Signing in…";
-      state.team = x.id; state.auth[x.id] = $("#lp").value;
-      try{ await loadTeam(); state.atab = "status"; render(); }
+      state.team = x.id;
+      try{
+        const g = await api("login", {team:x.id, username:x.name, password:$("#lp").value});
+        state.auth[x.id] = g.token;          // the password itself is not kept
+        $("#lp").value = "";
+        await loadTeam(); state.atab = "status"; render();
+      }
       catch(err){ delete state.auth[x.id]; msg.innerHTML = `<div class="msg err" role="alert">${esc(err.message)}</div>`; btn.disabled = false; btn.textContent = "Sign in"; }
     };
     return;
@@ -949,7 +971,11 @@ function renderAdmin(){
       <button id="logout">Sign out</button>
     </div><div id="abody"></div>`;
   $("#refresh").onclick = () => { delete state.data[t.id]; render(); };
-  $("#logout").onclick = () => { delete state.auth[t.id]; delete state.data[t.id]; state.team = null; render(); };
+  $("#logout").onclick = () => {
+    const tok = state.auth[t.id];
+    delete state.auth[t.id]; delete state.data[t.id]; state.team = null; render();
+    if(tok) api("logout", {token: tok}).catch(() => {});
+  };
   ({status:renderStatus, gallery:renderGallery, settings:renderSettings})[state.atab](d, t);
 }
 const bySport = (d, sid) => d.players.filter(p => p.sports.includes(sid));
@@ -998,22 +1024,29 @@ function renderSettings(d, t){
     <div class="setbox"><h3>Expected line-up</h3><p>One player name per line, per sport. The Player status page marks each name Done or Pending. Names must match what the player types.</p>
       <div class="rgrid">${SPORTS.map(sp => `<label class="f">${sp.icon} ${esc(sp.name)}<textarea data-roster="${sp.id}" maxlength="3000">${esc((s.roster[sp.id]||[]).join("\n"))}</textarea></label>`).join("")}</div></div>
     <div id="smsg"></div><button class="btn" id="sSave">Save settings</button>
-    <div class="setbox" style="margin-top:22px"><h3>Change admin password</h3><p>Applies to the ${esc(t.name)} admin login only.</p>
-      <div class="grid2"><label class="f">New password<input id="np1" type="password" autocomplete="new-password" maxlength="40"></label><label class="f">Repeat new password<input id="np2" type="password" autocomplete="new-password" maxlength="40"></label></div>
+    <div class="setbox" style="margin-top:22px"><h3>Change admin password</h3><p>Applies to the ${esc(t.name)} admin login only. At least 10 characters — three unrelated words joined by hyphens is easy to pass on and hard to guess. Changing it signs out every device using this login.</p>
+      <label class="f" style="max-width:420px">Current password<input id="np0" type="password" autocomplete="current-password" maxlength="60"></label>
+      <div class="grid2"><label class="f">New password<input id="np1" type="password" autocomplete="new-password" maxlength="60"></label><label class="f">Repeat new password<input id="np2" type="password" autocomplete="new-password" maxlength="60"></label></div>
       <div id="pmsg"></div><button class="btn ghost" id="pSave" style="margin-top:12px">Update password</button></div>`;
   $("#sSave").onclick = async () => {
     const roster = {}; $$("[data-roster]").forEach(a => { const l = a.value.split("\n").map(x => x.trim()).filter(Boolean).slice(0,60); if(l.length) roster[a.dataset.roster] = l; });
     const locked = $$("[data-lock]").filter(c => c.checked).map(c => c.dataset.lock);
     const settings = {open: $("#sOpen").checked, roster, locked}, btn = $("#sSave"); btn.disabled = true;
-    try{ await api("saveSettings",{team:t.id, password:state.auth[t.id], settings}); d.settings = settings; state.status[t.id] = {open:settings.open, locked}; $("#smsg").innerHTML = `<div class="msg ok">Settings saved.</div>`; }
+    try{ await api("saveSettings",{team:t.id, token:state.auth[t.id], settings}); d.settings = settings; state.status[t.id] = {open:settings.open, locked}; $("#smsg").innerHTML = `<div class="msg ok">Settings saved.</div>`; }
     catch(err){ $("#smsg").innerHTML = `<div class="msg err">${esc(err.message)}</div>`; }
     btn.disabled = false;
   };
   $("#pSave").onclick = async () => {
-    const a = $("#np1").value, b2 = $("#np2").value, m = $("#pmsg");
-    if(a.length < 5){ m.innerHTML = `<div class="msg err">Use at least 5 characters.</div>`; return; }
+    const cur = $("#np0").value, a = $("#np1").value, b2 = $("#np2").value, m = $("#pmsg");
+    if(!cur){ m.innerHTML = `<div class="msg err">Enter the password you use now.</div>`; return; }
+    if(a.length < 10){ m.innerHTML = `<div class="msg err">Use at least 10 characters. Three unrelated words joined by hyphens works well.</div>`; return; }
     if(a !== b2){ m.innerHTML = `<div class="msg err">The two passwords don't match.</div>`; return; }
-    try{ await api("changePassword",{team:t.id, password:state.auth[t.id], newPassword:a}); state.auth[t.id] = a; m.innerHTML = `<div class="msg ok">Password updated.</div>`; $("#np1").value = $("#np2").value = ""; }
+    try{
+      await api("changePassword",{team:t.id, token:state.auth[t.id], currentPassword:cur, newPassword:a});
+      delete state.auth[t.id]; delete state.data[t.id]; state.team = null;
+      alert("Password updated. Everyone signed in as this team has been signed out — sign in again with the new password.");
+      render();
+    }
     catch(err){ m.innerHTML = `<div class="msg err">${esc(err.message)}</div>`; }
   };
 }
@@ -1037,7 +1070,7 @@ function openPlayer(id){
     const btn = e.target;
     if(!btn.dataset.sure){ btn.dataset.sure = 1; btn.textContent = "Tap again to permanently remove"; return; }
     btn.disabled = true;
-    try{ await api("deletePlayer",{team:t.id, password:state.auth[t.id], id:p.id}); d.players = d.players.filter(x => x.id !== p.id); close(); render(); }
+    try{ await api("deletePlayer",{team:t.id, token:state.auth[t.id], id:p.id}); d.players = d.players.filter(x => x.id !== p.id); close(); render(); }
     catch(err){ $("#mmsg").innerHTML = `<div class="msg err">${esc(err.message)}</div>`; btn.disabled = false; }
   };
 }
@@ -1061,8 +1094,12 @@ function renderSuper(){
       <div id="smsg2"></div><button class="btn" id="sbtn">Sign in</button></form>`;
     $("#slogin").onsubmit = async e => {
       e.preventDefault(); const btn = $("#sbtn"); btn.disabled = true; btn.textContent = "Signing in…";
-      state.sAuth = {username: $("#su").value.trim(), password: $("#sp").value};
-      try{ await loadSuper(); render(); }
+      try{
+        const g = await api("login", {username: $("#su").value.trim(), password: $("#sp").value});
+        state.sAuth = {username: $("#su").value.trim(), token: g.token};
+        $("#sp").value = "";
+        await loadSuper(); render();
+      }
       catch(err){ state.sAuth = null; $("#smsg2").innerHTML = `<div class="msg err" role="alert">${esc(err.message)}</div>`; btn.disabled = false; btn.textContent = "Sign in"; }
     };
     return;
@@ -1097,7 +1134,11 @@ function renderSuper(){
   q.oninput = () => { state.sQuery = q.value; $("#sClear").hidden = !q.value; renderSuperTable(); };
   $("#sClear").onclick = () => { state.sQuery = ""; q.value = ""; $("#sClear").hidden = true; renderSuperTable(); q.focus(); };
   $("#sRefresh").onclick = () => { state.sData = null; render(); };
-  $("#sOut").onclick = () => { state.sAuth = null; state.sData = null; render(); };
+  $("#sOut").onclick = () => {
+    const tok = (state.sAuth || {}).token;
+    state.sAuth = null; state.sData = null; render();
+    if(tok) api("logout", {token: tok}).catch(() => {});
+  };
   $("#sFilter").onchange = e => { state.sFilter = e.target.value; renderSuperTable(); };
   $("#sDocs").onchange = e => { state.sDocs = e.target.value; renderSuperTable(); };
   $("#sPdf").onclick = async e => { const btn = e.target; btn.disabled = true; btn.textContent = "Preparing…";
@@ -1253,7 +1294,7 @@ function galCanDelete(it){
 }
 function galCreds(it){
   return state.sAuth ? Object.assign({}, state.sAuth, {id:it.id})
-    : {username:(teamOf(it.team)||{}).name, password:state.auth[it.team], team:it.team, id:it.id};
+    : {username:(teamOf(it.team)||{}).name, token:state.auth[it.team], team:it.team, id:it.id};
 }
 async function loadGallery(force){
   if(state.gal.items && !force) return;
@@ -1559,7 +1600,7 @@ async function galleryPdf(team, sport, players){
 }
 async function fetchDocs(teamId, id){
   const creds = state.sAuth ? Object.assign({}, state.sAuth, {team:teamId, id})
-    : {username:(teamOf(teamId)||{}).name, password:state.auth[teamId], team:teamId, id};
+    : {username:(teamOf(teamId)||{}).name, token:state.auth[teamId], team:teamId, id};
   try{ return await api("playerDocs", creds); }catch(e){ return {eid:"", ins:""}; }
 }
 // One player: profile and signed oath, then a page per supporting document.
