@@ -1,5 +1,1 @@
-// District Jerseys settings.
-// Paste your Google Apps Script web app URL between the quotes (see apps-script/SETUP.md).
-window.DJ_CONFIG = {
-  apiUrl: ""
-};
+window.DJ_CONFIG = { apiUrl: "https://script.google.com/macros/s/AKfycbywcd7ZQBxynFc4AtqdoW45Ul4OaqxdvH-5qRIdFOoeQx2FfnXuV70miFcSNrJOzhcC/exec" };
