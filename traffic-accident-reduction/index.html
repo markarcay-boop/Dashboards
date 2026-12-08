@@ -120,6 +120,27 @@ svg text{font-family:inherit}
 .hb .tr{height:9px;background:var(--panel2);border-radius:5px;overflow:hidden}
 .hb .fl{height:100%;border-radius:5px;transition:width .6s}
 .hb b{color:var(--text);text-align:end;font-variant-numeric:tabular-nums}
+/* video analysis */
+.upbox{margin:8px 4px 0;border:1.5px dashed var(--line2);border-radius:10px;padding:12px 10px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;text-align:center;background:rgba(47,209,139,.04)}
+.upbox:hover{border-color:var(--mint);background:rgba(47,209,139,.09)}
+.upbox b{font-size:12.5px}.upbox span{font-size:11px;color:var(--muted)}
+#v-yolo.on{display:block}
+.ygrid{display:grid;grid-template-columns:1fr 360px;gap:12px}
+.ystage{display:flex;flex-direction:column}
+.ywrap{position:relative;height:calc(100vh - 380px);min-height:380px;background:#000;display:grid;place-items:center;overflow:hidden}
+.ywrap canvas{display:block}
+.ydrop{position:absolute;inset:16px;border:2px dashed var(--line2);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;cursor:pointer;color:var(--muted);background:rgba(6,17,13,.6)}
+.ydrop:hover{border-color:var(--mint)}.ydrop b{color:var(--text);font-size:15px}
+.ybadge{position:absolute;top:10px;inset-inline-start:10px;display:flex;gap:6px}
+.ybadge span{background:rgba(4,14,11,.8);border:1px solid rgba(47,209,139,.35);padding:3px 8px;border-radius:6px;font-size:11px}
+.ybar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--line)}
+.yprog{flex:1;height:8px;background:var(--panel2);border-radius:4px;overflow:hidden}.yprog div{height:100%;width:0;background:linear-gradient(90deg,var(--green2),var(--mint));transition:width .2s}
+.ystat{padding:0 14px 10px;font-size:11.5px;color:var(--muted)}
+.yside{display:flex;flex-direction:column;gap:12px;min-width:0}
+.ykpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ykpis .kpi{padding:10px 12px}.ykpis .v{font-size:22px}
+.yfo .fo{padding:6px 0;border-bottom:1px solid var(--line)}.yfo .fo:last-child{border:0}
+.yfo span{display:block;font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}.yfo b{font-size:12.5px;line-height:1.4}
+button:disabled{opacity:.45;cursor:not-allowed}
 /* footer */
 footer{display:flex;align-items:center;gap:18px;padding:0 16px;background:var(--bg2);border-top:1px solid var(--line);font-size:11px;color:var(--dim)}
 footer b{color:var(--muted);font-weight:600}
@@ -871,6 +892,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 		}
 	}
 </style>
+<script src="ort/ort.webgpu.min.js"></script>
 <script>/* @preserve
  * Leaflet 1.9.4, a JS library for interactive maps. https://leafletjs.com
  * (c) 2010-2023 Vladimir Agafonkin, (c) 2010-2011 CloudMade
@@ -914,6 +936,9 @@ L.HeatLayer=(L.Layer?L.Layer:L.Class).extend({initialize:function(t,i){this._lat
   <button data-v="alerts"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg><span data-i="nAlerts">Alerts &amp; Signals</span><span class="badge" id="navBadge">0</span></button>
   <button data-v="cases"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg><span data-i="nCases">Interventions</span></button>
   <button data-v="reports"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/></svg><span data-i="nReports">Reports &amp; Statistics</span></button>
+  <div class="sec" data-i="secAn">Analysis</div>
+  <button data-v="yolo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4z"/></svg><span data-i="nYolo">Video Analysis · YOLO11</span></button>
+  <div class="upbox" data-upload><svg viewBox="0 0 24 24" width="26" height="26" fill="var(--mint)"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg><b data-i="upT">Upload video</b><span data-i="upS">Analyse with YOLO11</span></div>
   <div class="foot"><b data-i="node">Analytics node</b> AN-02 · GPU 4/4<br><b data-i="model">AI model</b> TR-Detect v3.4<br><b data-i="build">Build</b> 1.0.0-proto</div>
 </nav>
 
@@ -1014,6 +1039,45 @@ L.HeatLayer=(L.Layer?L.Layer:L.Class).extend({initialize:function(t,i){this._lat
   <div class="card"><div style="overflow:auto"><table id="csTbl"></table></div></div>
 </section>
 
+<!-- VIDEO ANALYSIS (YOLO11) -->
+<section class="view" id="v-yolo">
+  <div class="vh"><div><h2 data-i="yT">Video analysis · YOLO11</h2><p data-i="yS">Upload a traffic video; YOLO11 detects and tracks road users and flags conflicts. Runs in your browser — the video is not uploaded anywhere.</p></div>
+    <div class="r">
+      <select id="yModel" title="Model"><option value="models/yolo11n.onnx">YOLO11n · fast</option><option value="models/yolo11s.onnx">YOLO11s · accurate</option><option value="custom" data-i="yCustom">Custom ONNX…</option></select>
+      <select id="yMode" title="Mode"><option value="1" data-i="yStd">Standard view</option><option value="2" data-i="yAer">Aerial · tiled 2×2</option><option value="3" data-i="yAer3">Aerial · tiled 3×2</option></select>
+      <select id="yEP" title="Processor"><option value="auto" data-i="yAuto">Auto (GPU if available)</option><option value="webgpu">GPU · WebGPU</option><option value="wasm">CPU · WASM</option></select><select id="yRate" title="Analysis rate"><option value="2">2 fps</option><option value="4" selected>4 fps</option><option value="6">6 fps</option><option value="10">10 fps</option></select>
+      <input id="yMpp" type="number" min="0" step="0.001" placeholder="m/px · auto" title="Metres per pixel (leave empty for auto)" style="width:100px"><input id="ySite" type="search" placeholder="Site name (optional)" style="width:160px">
+    </div>
+  </div>
+  <input type="file" id="yFile" accept="video/*" hidden><input type="file" id="yOnnx" accept=".onnx" hidden>
+  <div class="ygrid">
+    <div class="card ystage">
+      <div class="ch"><span id="yName" data-i="yNoVid">No video loaded</span><span class="sub" id="yMeta"></span>
+        <div class="r"><button class="tog on" data-yl="boxes" data-i="yBoxes">Boxes</button><button class="tog on" data-yl="trails" data-i="yTrails">Trajectories</button><button class="tog on" data-yl="heat" data-i="lHeat">Heat map</button><button class="tog" data-yl="grid" data-i="yGrid">Zones</button></div></div>
+      <div class="ywrap" id="yWrap">
+        <canvas id="yCv"></canvas>
+        <div class="ydrop" id="yDrop"><svg viewBox="0 0 24 24" width="46" height="46" fill="var(--mint)"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg><b data-i="yDropT">Drop a traffic video here or click to upload</b><span data-i="yDropS">MP4, WebM or MOV · fixed CCTV or drone footage</span></div>
+        <div class="ybadge" id="yBadge"></div>
+      </div>
+      <div class="ybar"><button class="act" id="yRun" disabled data-i="yStart">Start analysis</button><button class="act ghost" id="yReset" disabled data-i="yReset">Reset</button>
+        <div class="yprog"><div id="yProg"></div></div><span id="yTime" class="ltr" style="font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px">00:00 / 00:00</span></div>
+      <div class="ystat" id="yStat" data-i="yIdle">Model not loaded yet.</div>
+    </div>
+    <div class="yside">
+      <div class="ykpis">
+        <div class="card kpi"><div><div class="l" data-i="yK1">Road users tracked</div><div class="v" id="yk1">0</div></div></div>
+        <div class="card kpi alert"><div><div class="l" data-i="yK2">Conflicts detected</div><div class="v" id="yk2">0</div></div></div>
+        <div class="card kpi"><div><div class="l" data-i="yK3">Avg speed (est.)</div><div class="v" id="yk3">—</div></div></div>
+        <div class="card kpi"><div><div class="l" data-i="yK4">Peak in view</div><div class="v" id="yk4">0</div></div></div>
+      </div>
+      <div class="card"><div class="ch"><span data-i="yCls">Road users by class</span></div><div class="cb" id="yClasses"></div></div>
+      <div class="card"><div class="ch"><span data-i="yFO">Field outputs</span></div><div class="cb yfo" id="yFO"></div></div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:12px"><div class="ch"><span data-i="yEv">Detected conflict events</span><span class="sub" id="yEvN">0</span><div class="r"><button class="act ghost" id="yCsv" disabled data-i="yCsv">Export CSV</button><button class="act" id="yRpt" disabled data-i="yRpt">Analysis report</button></div></div>
+    <div style="overflow:auto;max-height:380px"><table id="yTbl"></table></div></div>
+</section>
+
 <!-- REPORTS -->
 <section class="view" id="v-reports">
   <div class="vh"><div><h2 data-i="rpT">Reports &amp; statistics</h2><p data-i="rpS">Generate analytical reports in Arabic or English</p></div></div>
@@ -1056,7 +1120,7 @@ liveRisk:"مستوى الخطر الحالي",riskHour:"ساعة الخطر",mos
 mapT:"خريطة البؤر في المدينة",mapS:"كثافة التعارضات في المواقع المراقبة · آخر 7 أيام",allTypes:"جميع أنواع التعارض",prioT:"المواقع ذات الأولوية",prioS:"مرتبة حسب مؤشر التعارض المرجّح",trT:"تحليل الاتجاهات",trS:"التعارضات اليومية وشدتها · آخر 30 يوماً",trDaily:"التعارضات اليومية",trDailyS:"الإجمالي مقابل المرتفع/الحرج",trWk:"حسب أيام الأسبوع",trType:"توزيع الأنواع · 30 يوماً",trBA:"قبل / بعد التدخل",
 fcT:"توقع ساعات الخطر",fcS:"الخطر المتوقع حسب اليوم والساعة · نموذج TR-Forecast 1.2",fcNext:"الساعات الست القادمة",fcHeat:"مصفوفة الخطر الأسبوعية",fcHeatS:"الساعة × اليوم",alT:"التنبيهات والإشارات",alS:"جميع أحداث التعارض المرصودة اليوم",allSev:"جميع المستويات",ackAll:"تأكيد الكل",csT:"التدخلات الوقائية",csS:"حالات ناتجة عن البؤر مع المسؤول والحالة والأثر",rpT:"التقارير والإحصائيات",rpS:"إصدار تقارير تحليلية بالعربية أو الإنجليزية",rpSched:"التقارير المجدولة",rpPrev:"معاينة التقرير",print:"طباعة / حفظ PDF",close:"إغلاق",escalate:"تصعيد",openCase:"فتح حالة تدخل",ack:"تأكيد",snapNote:"إطار ملتقط لحظة الرصد · مع مسارات الحركة",
 fNode:"مركز البيانات",fVms:"نظام إدارة الفيديو",fGis:"نظم المعلومات الجغرافية",fC2:"القيادة والسيطرة",fConn:"متصل",fCopy:"لوحة الحد من الحوادث المرورية · نموذج للعرض · بيانات محاكاة",
-t_near:"اقتراب خطر",t_merge:"اندماج / تغيير مسار غير آمن",t_stop:"توقف مفاجئ",t_ped:"تعارض مع المشاة",t_bike:"تعارض مع دراجة / سكوتر",t_wrong:"سير بعكس الاتجاه",t_red:"تجاوز الإشارة الحمراء",mlSites:"مناطق البؤر",mlRoads:"المحاور",mlFit:"إعادة العرض",mlBase:"خريطة داكنة",mapLive:"حدث مباشر",t_crowd:"كثافة حشود مرتفعة",domBeh:"السلوك الأبرز",xCount:"أحجام الاقترابات (/ساعة)",xPed:"المشاة في المشهد",xDens:"الكثافة",xQueue:"طول الطابور",sv_crit:"حرج",sv_high:"مرتفع",sv_med:"متوسط",sv_low:"منخفض",
+t_near:"اقتراب خطر",t_merge:"اندماج / تغيير مسار غير آمن",t_stop:"توقف مفاجئ",t_ped:"تعارض مع المشاة",t_bike:"تعارض مع دراجة / سكوتر",t_wrong:"سير بعكس الاتجاه",t_red:"تجاوز الإشارة الحمراء",mlSites:"مناطق البؤر",mlRoads:"المحاور",mlFit:"إعادة العرض",mlBase:"خريطة داكنة",yNoOrt:"تعذّر تحميل محرك الذكاء الاصطناعي. افتح اللوحة من الرابط المنشور أو من خادم ويب محلي.",yLoading:"جارٍ تحميل النموذج",yReady:"النموذج جاهز",yLoadErr:"تعذّر تحميل النموذج:",yNoConf:"لم تُرصد تعارضات مهمة في هذا المقطع.",yLoc:"الموقع",yOfVid:"من الفيديو",yVt:"وقت الفيديو",yDmin:"أقل مسافة",yBadVid:"تعذّر فتح هذا الفيديو. جرّب ملف MP4 (H.264).",yRestart:"إعادة التحليل",yResume:"متابعة",yDone:"اكتمل التحليل",yFrames:"إطاراً",yConfl:"تعارضاً",yFrame:"إطار",yCalib:"جارٍ المعايرة…",yPause:"إيقاف مؤقت",yRunning:"جارٍ التحليل",yRiskWin:"فترة الخطر",yT:"تحليل الفيديو · YOLO11",yS:"ارفع فيديو مروري؛ يرصد YOLO11 مستخدمي الطريق ويتتبعهم ويكشف التعارضات. يعمل داخل المتصفح — لا يُرفع الفيديو إلى أي خادم.",yCustom:"نموذج ONNX مخصص…",yStd:"عرض قياسي",yAer:"جوي · تقسيم 2×2",yAer3:"جوي · تقسيم 3×2",yAuto:"تلقائي (المعالج الرسومي إن توفر)",yNoVid:"لم يُحمّل فيديو",yBoxes:"الصناديق",yTrails:"المسارات",yGrid:"المناطق",yDropT:"اسحب فيديو مروري هنا أو انقر للرفع",yDropS:"MP4 أو WebM أو MOV · كاميرا ثابتة أو درون",yStart:"بدء التحليل",yReset:"إعادة ضبط",yIdle:"النموذج غير محمّل بعد.",yK1:"مستخدمو الطريق المتتبَّعون",yK2:"التعارضات المرصودة",yK3:"متوسط السرعة (تقديري)",yK4:"الذروة في المشهد",yCls:"مستخدمو الطريق حسب الفئة",yFO:"المخرجات الميدانية",yEv:"أحداث التعارض المرصودة",yCsv:"تصدير CSV",yRpt:"تقرير التحليل",secAn:"التحليل",nYolo:"تحليل الفيديو · YOLO11",upT:"رفع فيديو",upS:"التحليل بواسطة YOLO11",mapLive:"حدث مباشر",t_crowd:"كثافة حشود مرتفعة",domBeh:"السلوك الأبرز",xCount:"أحجام الاقترابات (/ساعة)",xPed:"المشاة في المشهد",xDens:"الكثافة",xQueue:"طول الطابور",sv_crit:"حرج",sv_high:"مرتفع",sv_med:"متوسط",sv_low:"منخفض",
 u_light:"مركبات خفيفة",u_heavy:"مركبات ثقيلة",u_ped:"مشاة",u_bike:"دراجات وسكوترات",u_moto:"دراجات نارية",
 z1:"Z1 · المدخل الغربي",z2:"Z2 · دمج الجنوب الغربي",z3:"Z3 · القوس الجنوبي",z4:"Z4 · المخرج الشرقي",z5:"Z5 · دمج الشمال",
 time:"الوقت",type:"النوع",site:"الموقع",zone:"المنطقة",sev:"الشدة",ttc:"زمن التصادم",pet:"PET",speed:"السرعة",users:"المعنيون",status:"الحالة",action:"إجراء",rank:"#",conf7:"تعارضات 7 أيام",sevIdx:"مؤشر الشدة",topType:"النوع الأبرز",affected:"الفئة المتأثرة",interv:"التدخل المقترح",st_new:"جديد",st_ack:"مؤكد",st_esc:"مُصعَّد",details:"تفاصيل",
@@ -1065,7 +1129,7 @@ case:"الحالة",cat:"الفئة",owner:"المسؤول",opened:"تاريخ �
 let lang="en";const EN={};
 function t(k){return lang==="ar"&&AR[k]?AR[k]:(EN[k]||k)}
 document.querySelectorAll("[data-i]").forEach(e=>EN[e.dataset.i]=e.textContent);
-Object.assign(EN,{t_near:"Near-miss",t_merge:"Unsafe merge / lane change",t_stop:"Sudden stop",t_ped:"Pedestrian conflict",t_bike:"Cyclist / e-scooter conflict",t_wrong:"Wrong-way movement",t_red:"Red-light violation",mlSites:"Hotspot areas",mlRoads:"Corridors",mlFit:"Reset view",mlBase:"Dark map",mapLive:"Live event",t_crowd:"Crowd density alert",domBeh:"Dominant behaviour",xCount:"Approach volumes (/h)",xPed:"Pedestrians in view",xDens:"Density",xQueue:"Queue length",sv_crit:"Critical",sv_high:"High",sv_med:"Medium",sv_low:"Low",u_light:"Light vehicles",u_heavy:"Heavy vehicles",u_ped:"Pedestrians",u_bike:"Cyclists & e-scooters",u_moto:"Motorcycles",z1:"Z1 · West approach",z2:"Z2 · South-west merge",z3:"Z3 · South arc",z4:"Z4 · East exit",z5:"Z5 · North merge",time:"Time",type:"Type",site:"Site",zone:"Zone",sev:"Severity",ttc:"TTC",pet:"PET",speed:"Speed",users:"Road users",status:"Status",action:"Action",rank:"#",conf7:"Conflicts (7 d)",sevIdx:"Severity idx",topType:"Top type",affected:"Affected group",interv:"Proposed intervention",st_new:"New",st_ack:"Acknowledged",st_esc:"Escalated",details:"Details",rec1:"Extend yield-line marking and add a lane-guidance sign on the west approach; deploy a patrol 17:00–19:00.",toastAck:"Alert acknowledged",toastEsc:"Alert escalated to the operations room",toastCase:"New intervention case opened",toastSnap:"Snapshot saved to evidence log",toastRpt:"Report generated",generate:"Generate",lastRun:"Last run",freq:"Frequency",recips:"Recipients",fmt:"Format",case:"Case",cat:"Category",owner:"Owner",opened:"Opened",effect:"Effect",csOpen:"Open cases",csProg:"In progress",csDone:"Completed · avg effect",live:"LIVE",offline:"OFFLINE",now:"Now",risk:"Risk",trendUp:"Trend alert: rising",reduction:"reduction"});
+Object.assign(EN,{t_near:"Near-miss",t_merge:"Unsafe merge / lane change",t_stop:"Sudden stop",t_ped:"Pedestrian conflict",t_bike:"Cyclist / e-scooter conflict",t_wrong:"Wrong-way movement",t_red:"Red-light violation",mlSites:"Hotspot areas",mlRoads:"Corridors",mlFit:"Reset view",mlBase:"Dark map",yNoOrt:"The AI runtime could not load. Open the dashboard from its published link or a local web server.",yLoading:"Loading model",yReady:"Model ready",yLoadErr:"Could not load the model:",yNoConf:"No significant conflicts detected in this clip.",yLoc:"Location",yOfVid:"of video",yVt:"Video time",yDmin:"Min distance",yBadVid:"This video could not be opened. Try an MP4 (H.264) file.",yRestart:"Analyse again",yResume:"Resume",yDone:"Analysis complete",yFrames:"frames",yConfl:"conflicts",yFrame:"frame",yCalib:"calibrating…",yPause:"Pause",yRunning:"Analysing",yRiskWin:"Risk window",mapLive:"Live event",t_crowd:"Crowd density alert",domBeh:"Dominant behaviour",xCount:"Approach volumes (/h)",xPed:"Pedestrians in view",xDens:"Density",xQueue:"Queue length",sv_crit:"Critical",sv_high:"High",sv_med:"Medium",sv_low:"Low",u_light:"Light vehicles",u_heavy:"Heavy vehicles",u_ped:"Pedestrians",u_bike:"Cyclists & e-scooters",u_moto:"Motorcycles",z1:"Z1 · West approach",z2:"Z2 · South-west merge",z3:"Z3 · South arc",z4:"Z4 · East exit",z5:"Z5 · North merge",time:"Time",type:"Type",site:"Site",zone:"Zone",sev:"Severity",ttc:"TTC",pet:"PET",speed:"Speed",users:"Road users",status:"Status",action:"Action",rank:"#",conf7:"Conflicts (7 d)",sevIdx:"Severity idx",topType:"Top type",affected:"Affected group",interv:"Proposed intervention",st_new:"New",st_ack:"Acknowledged",st_esc:"Escalated",details:"Details",rec1:"Extend yield-line marking and add a lane-guidance sign on the west approach; deploy a patrol 17:00–19:00.",toastAck:"Alert acknowledged",toastEsc:"Alert escalated to the operations room",toastCase:"New intervention case opened",toastSnap:"Snapshot saved to evidence log",toastRpt:"Report generated",generate:"Generate",lastRun:"Last run",freq:"Frequency",recips:"Recipients",fmt:"Format",case:"Case",cat:"Category",owner:"Owner",opened:"Opened",effect:"Effect",csOpen:"Open cases",csProg:"In progress",csDone:"Completed · avg effect",live:"LIVE",offline:"OFFLINE",now:"Now",risk:"Risk",trendUp:"Trend alert: rising",reduction:"reduction"});
 
 /* ---------------- data ---------------- */
 let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646};
@@ -1250,7 +1314,7 @@ document.getElementById("snap").onclick=()=>toast(t("toastSnap"));
 /* ---------------- views ---------------- */
 let curView="dash";
 function show(v){curView=v;document.querySelectorAll("nav button[data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v===v));document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on",s.id==="v-"+v));
- ({move:renderMap,trend:renderTrend,fore:renderFore,alerts:renderAlertsTbl,cases:renderCases,reports:renderReports,dash:()=>{hourChart();}})[v]();}
+ ({move:renderMap,trend:renderTrend,fore:renderFore,alerts:renderAlertsTbl,cases:renderCases,reports:renderReports,yolo:renderYolo,dash:()=>{hourChart();}})[v]();}
 document.querySelectorAll("nav button[data-v]").forEach(b=>b.onclick=()=>show(b.dataset.v));
 document.querySelectorAll("[data-goto]").forEach(b=>b.onclick=()=>show(b.dataset.goto));
 
@@ -1368,6 +1432,221 @@ function genReport(k){const st=SITES.find(s=>s.id===document.getElementById("rs-
  <h4>${T("Recommended intervention","التدخل الموصى به")}</h4><p>${A?st.iv_ar:st.iv_en}</p>
  <p style="margin-top:18px;font-size:10px;color:#8a9a95">${T("Prototype report · simulated data for demonstration","تقرير نموذجي · بيانات محاكاة لأغراض العرض")}</p></div>`;
  document.getElementById("rpModal").classList.add("on");toast(t("toastRpt"));}
+
+/* ---------------- VIDEO ANALYSIS · YOLO11 ---------------- */
+const Y={sess:null,modelKey:null,backend:"",nc:80,running:false,t:0,dur:0,fps:4,mpp:null,carLens:[],tracks:[],nextId:1,events:[],heat:null,HW:64,HH:36,cls:{},peak:0,speeds:[],inferMs:0,frames:0,layers:{boxes:1,trails:1,heat:1,grid:0},vid:null,work:null,lastDets:[],name:"",custom:null};
+const COCO={0:"person",1:"bicycle",2:"car",3:"motorcycle",5:"bus",7:"truck"};
+const VISD={0:"person",1:"person",2:"bicycle",3:"car",4:"car",5:"truck",6:"motorcycle",7:"motorcycle",8:"bus",9:"motorcycle"};
+const CLS_U={person:"u_ped",bicycle:"u_bike",motorcycle:"u_moto",car:"u_light",bus:"u_heavy",truck:"u_heavy"};
+const CLS_COL={person:"#3aa6ff",bicycle:"#b07cff",motorcycle:"#ff7ac2",car:"#2fd18b",bus:"#ffb020",truck:"#ffb020"};
+const CLS_LEN={person:.6,bicycle:1.8,motorcycle:2.1,car:4.6,bus:12,truck:9};
+const isVeh=c=>c==="car"||c==="bus"||c==="truck"||c==="motorcycle";
+const CELLS_EN=["North-west","North","North-east","West","Centre","East","South-west","South","South-east"];
+const CELLS_AR=["الشمال الغربي","الشمال","الشمال الشرقي","الغرب","الوسط","الشرق","الجنوب الغربي","الجنوب","الجنوب الشرقي"];
+const cellName=i=>(lang==="ar"?CELLS_AR:CELLS_EN)[i];
+const mmss=s=>{s=Math.max(0,s||0);return pad(Math.floor(s/60))+":"+pad(Math.floor(s%60));};
+const yEl=id=>document.getElementById(id);
+const yStat=m=>{yEl("yStat").innerHTML=m;};
+
+/* runtime + model */
+function yLoadModel(){const sel=yEl("yModel").value;const key=(sel==="custom"?("custom:"+(Y.custom&&Y.custom.name)):sel)+"|"+yEl("yEP").value;
+ if(Y.loading&&Y.loadingKey===key)return Y.loading;Y.loadingKey=key;Y.loading=yLoadModel2().finally(()=>{Y.loading=null;});return Y.loading;}
+async function yLoadModel2(){
+ const sel=yEl("yModel").value;if(sel==="custom"&&!Y.custom){yEl("yModel").value="models/yolo11n.onnx";return yLoadModel2();}const ep=yEl("yEP").value,key=(sel==="custom"?("custom:"+(Y.custom&&Y.custom.name)):sel)+"|"+ep;
+ if(Y.sess&&Y.modelKey===key)return true;
+ if(typeof ort==="undefined"){yStat(t("yNoOrt"));return false;}
+ try{
+  ort.env.wasm.wasmPaths=new URL("ort/",location.href).href;
+  ort.env.wasm.numThreads=self.crossOriginIsolated?Math.min(4,navigator.hardwareConcurrency||2):1;
+  yStat(t("yLoading")+" <b>"+(sel==="custom"?Y.custom.name:sel.split("/").pop())+"</b>…");
+  const src=sel==="custom"?new Uint8Array(await Y.custom.arrayBuffer()):sel;
+  let sess=null,be="";
+  if(navigator.gpu&&ep!=="wasm"){try{sess=await ort.InferenceSession.create(src,{executionProviders:["webgpu"]});be="WebGPU";}catch(e){sess=null;}}
+  if(!sess){sess=await ort.InferenceSession.create(src,{executionProviders:["wasm"]});be="WASM (CPU)";}
+  Y.sess=sess;Y.modelKey=key;Y.backend=be;
+  // probe output size to detect class count (80 = COCO, 10 = VisDrone)
+  const probe=new ort.Tensor("float32",new Float32Array(3*640*640),[1,3,640,640]);const out=await sess.run({[sess.inputNames[0]]:probe});
+  const o=out[sess.outputNames[0]];Y.nc=o.dims[1]-4;Y.N=o.dims[2];
+  yStat(`${t("yReady")} · <b>${sel==="custom"?Y.custom.name:sel.split("/").pop()}</b> · ${be} · ${Y.nc===80?"COCO":Y.nc===10?"VisDrone":Y.nc+" classes"}`);
+  return true;
+ }catch(e){yStat(t("yLoadErr")+" <span style='color:var(--red)'>"+String(e.message||e).slice(0,160)+"</span>");return false;}
+}
+
+/* inference on one region of the frame */
+const pre=document.createElement("canvas");pre.width=pre.height=640;const pctx=pre.getContext("2d",{willReadFrequently:true});
+async function yInfer(src,sx,sy,sw,sh,conf){
+ const r=640/Math.max(sw,sh);pctx.fillStyle="rgb(114,114,114)";pctx.fillRect(0,0,640,640);pctx.drawImage(src,sx,sy,sw,sh,0,0,Math.round(sw*r),Math.round(sh*r));
+ const px=pctx.getImageData(0,0,640,640).data,A=640*640,f=new Float32Array(3*A);
+ for(let i=0,j=0;i<A;i++,j+=4){f[i]=px[j]/255;f[i+A]=px[j+1]/255;f[i+2*A]=px[j+2]/255;}
+ const out=await Y.sess.run({[Y.sess.inputNames[0]]:new ort.Tensor("float32",f,[1,3,640,640])});const o=out[Y.sess.outputNames[0]],d=o.data,N=o.dims[2],nc=o.dims[1]-4;
+ const map=nc===80?COCO:nc===10?VISD:null,dets=[];
+ for(let i=0;i<N;i++){let best=0,bc=-1;for(let c=0;c<nc;c++){const v=d[(4+c)*N+i];if(v>best){best=v;bc=c;}}
+  if(best<conf)continue;const name=map?map[bc]:"car";if(!name)continue;
+  const cx=d[i]/r+sx,cy=d[N+i]/r+sy,w=d[2*N+i]/r,h=d[3*N+i]/r;dets.push({x1:cx-w/2,y1:cy-h/2,x2:cx+w/2,y2:cy+h/2,s:best,c:name});}
+ return dets;
+}
+function iou(a,b){const ix=Math.max(0,Math.min(a.x2,b.x2)-Math.max(a.x1,b.x1)),iy=Math.max(0,Math.min(a.y2,b.y2)-Math.max(a.y1,b.y1)),I=ix*iy;return I/((a.x2-a.x1)*(a.y2-a.y1)+(b.x2-b.x1)*(b.y2-b.y1)-I+1e-9);}
+function nms(ds,th){ds.sort((a,b)=>b.s-a.s);const k=[];for(const d of ds){if(k.every(e=>iou(e,d)<th||(isVeh(e.c)!==isVeh(d.c)&&iou(e,d)<.8)))k.push(d);}return k;}
+async function yDetect(cv){
+ const W=cv.width,H=cv.height,mode=+yEl("yMode").value,conf=mode>1?.2:.25;let ds=[];
+ if(mode===1)ds=await yInfer(cv,0,0,W,H,conf);
+ else{const gx=mode===2?2:3,gy=2,ov=.15,tw=W/gx,th=H/gy;
+  for(let j=0;j<gy;j++)for(let i=0;i<gx;i++){const x0=Math.max(0,i*tw-ov*tw),y0=Math.max(0,j*th-ov*th),x1=Math.min(W,(i+1)*tw+ov*tw),y1=Math.min(H,(j+1)*th+ov*th);ds=ds.concat(await yInfer(cv,x0,y0,x1-x0,y1-y0,conf));}}
+ return nms(ds,.5);
+}
+
+/* tracking (greedy, constant-velocity prediction) */
+function yTrack(dets,tm){
+ const live=Y.tracks.filter(k=>tm-k.lastT<1.2);const pairs=[];
+ live.forEach((k,ti)=>{const dt=tm-k.lastT,px=k.cx+k.vx*dt,py=k.cy+k.vy*dt,sz=Math.max(k.w,k.h);
+  dets.forEach((d,di)=>{const cx=(d.x1+d.x2)/2,cy=(d.y1+d.y2)/2,dist=Math.hypot(cx-px,cy-py),gate=Math.max(30,sz*1.6+Math.hypot(k.vx,k.vy)*dt*.6);
+   if(dist<gate&&(isVeh(k.c)===isVeh(d.c)))pairs.push([dist/gate-iou(k,d)*.5,ti,di]);});});
+ pairs.sort((a,b)=>a[0]-b[0]);const ut=new Set(),ud=new Set();
+ for(const [,ti,di] of pairs){if(ut.has(ti)||ud.has(di))continue;ut.add(ti);ud.add(di);const k=live[ti],d=dets[di],cx=(d.x1+d.x2)/2,cy=(d.y1+d.y2)/2,dt=Math.max(.05,tm-k.lastT);
+  const nvx=(cx-k.cx)/dt,nvy=(cy-k.cy)/dt,a=k.hits>1?.55:1;k.vx=k.vx*(1-a)+nvx*a;k.vy=k.vy*(1-a)+nvy*a;
+  Object.assign(k,{x1:d.x1,y1:d.y1,x2:d.x2,y2:d.y2,cx,cy,w:d.x2-d.x1,h:d.y2-d.y1,lastT:tm});k.hits++;k.votes[d.c]=(k.votes[d.c]||0)+1;k.c=Object.entries(k.votes).sort((a,b)=>b[1]-a[1])[0][0];k.hist.push([cx,cy,tm]);if(k.hist.length>60)k.hist.shift();
+  k.spHist.push([tm,Math.hypot(k.vx,k.vy)]);if(k.spHist.length>12)k.spHist.shift();}
+ dets.forEach((d,di)=>{if(ud.has(di))return;const cx=(d.x1+d.x2)/2,cy=(d.y1+d.y2)/2;Y.tracks.push({id:Y.nextId++,x1:d.x1,y1:d.y1,x2:d.x2,y2:d.y2,cx,cy,w:d.x2-d.x1,h:d.y2-d.y1,vx:0,vy:0,lastT:tm,firstT:tm,hits:1,c:d.c,votes:{[d.c]:1},hist:[[cx,cy,tm]],spHist:[],counted:false});});
+ Y.tracks=Y.tracks.filter(k=>tm-k.lastT<2.5);
+ return Y.tracks.filter(k=>k.lastT===tm&&k.hits>=2);
+}
+
+/* scale: metres per pixel, auto-estimated from typical car length */
+function yScale(){const ov=+yEl("yMpp").value;if(ov>0)return ov;if(Y.carLens.length<8)return Y.mpp||null;const s=[...Y.carLens].sort((a,b)=>a-b);Y.mpp=4.6/s[Math.floor(s.length/2)];return Y.mpp;}
+
+/* conflict analytics */
+function yAnalyse(act,tm,frame){
+ const mpp=yScale();
+ act.forEach(k=>{if(!k.counted&&k.hits>=3){k.counted=true;Y.cls[k.c]=(Y.cls[k.c]||0)+1;}
+  if(k.c==="car"&&k.hits>=3)Y.carLens.push(Math.max(k.w,k.h)),Y.carLens.length>400&&Y.carLens.shift();
+  const gx=Math.min(Y.HW-1,Math.floor(k.cx/frame.width*Y.HW)),gy=Math.min(Y.HH-1,Math.floor(k.cy/frame.height*Y.HH));Y.heat[gy*Y.HW+gx]+=1;
+  if(mpp&&k.hits>=3){const sp=Math.hypot(k.vx,k.vy)*mpp*3.6;if(isVeh(k.c)&&sp>3&&sp<160)Y.speeds.push(sp);k.kmh=sp;}});
+ Y.peak=Math.max(Y.peak,act.length);
+ if(!mpp)return;
+ const pos=a=>[a.cx*mpp,a.cy*mpp],vel=a=>[a.vx*mpp,a.vy*mpp],rad=a=>Math.min(CLS_LEN[a.c]||4,Math.max(a.w,a.h)*mpp)/2;
+ for(let i=0;i<act.length;i++)for(let j=i+1;j<act.length;j++){const A=act[i],B=act[j];if(A.hits<3||B.hits<3)continue;if(!isVeh(A.c)&&!isVeh(B.c))continue;
+  const [ax,ay]=pos(A),[bx,by]=pos(B),dx=bx-ax,dy=by-ay,dist=Math.hypot(dx,dy);if(dist>30)continue;
+  const [avx,avy]=vel(A),[bvx,bvy]=vel(B),wx=bvx-avx,wy=bvy-avy,w2=wx*wx+wy*wy;if(w2<1)continue;
+  const tca=-(dx*wx+dy*wy)/w2;if(tca<=0.05||tca>3)continue;const mx=dx+wx*tca,my=dy+wy*tca,dmin=Math.hypot(mx,my),R=rad(A)+rad(B)+.8;if(dmin>R)continue;
+  const sa=Math.hypot(avx,avy),sb=Math.hypot(bvx,bvy);if(Math.max(sa,sb)<1.5)continue;
+  const cos=(avx*bvx+avy*bvy)/((sa*sb)||1);const vru=[A.c,B.c].find(c=>!isVeh(c));
+  const ty=vru==="person"?"ped":vru==="bicycle"?"bike":cos<-.7?"wrong":cos>.85?"near":"merge";
+  const rel=Math.sqrt(w2)*3.6,score=Math.round(Math.max(20,Math.min(98,100-tca*22+rel*.5+(vru?15:0)-dmin*4)));
+  yEvent({ty,a:A,b:B,ttc:tca,dmin,rel,spd:Math.max(sa,sb)*3.6,score,x:(A.cx+B.cx)/2,y:(A.cy+B.cy)/2},tm,frame);}
+ act.forEach(k=>{if(!isVeh(k.c)||k.spHist.length<5)return;const now=k.spHist[k.spHist.length-1],old=k.spHist.find(p=>now[0]-p[0]<=1.3);if(!old)return;
+  const v0=old[1]*mpp*3.6,v1=now[1]*mpp*3.6;if(v0>22&&v1<v0*.45){const dec=(v0-v1)/3.6/Math.max(.3,now[0]-old[0]);yEvent({ty:"stop",a:k,b:null,ttc:null,dmin:null,rel:dec,spd:v0,score:Math.round(Math.min(95,45+dec*6)),x:k.cx,y:k.cy},tm,frame);}});
+ const pc=new Array(9).fill(0);act.forEach(k=>{if(k.c==="person")pc[Math.min(2,Math.floor(k.cy/frame.height*3))*3+Math.min(2,Math.floor(k.cx/frame.width*3))]++;});
+ pc.forEach((n,ci)=>{if(n>=18)yEvent({ty:"crowd",a:null,b:null,ttc:null,dmin:null,rel:null,spd:0,score:Math.min(95,50+n),cell:ci,count:n,x:((ci%3)+.5)*frame.width/3,y:(Math.floor(ci/3)+.5)*frame.height/3},tm,frame);});
+}
+function yEvent(e,tm,frame){
+ const key=e.ty+":"+(e.a?e.a.id:"")+":"+(e.b?e.b.id:"")+(e.ty==="crowd"?e.cell:"");
+ const prev=Y.events.find(x=>x.key===key&&tm-x.t<4);if(prev){if(e.score>prev.score){Object.assign(prev,{score:e.score,ttc:e.ttc,dmin:e.dmin,sv:sevOf(e.score)});}return;}
+ const cell=e.cell!=null?e.cell:Math.min(2,Math.floor(e.y/frame.height*3))*3+Math.min(2,Math.floor(e.x/frame.width*3));
+ const th=document.createElement("canvas");th.width=160;th.height=90;const g=th.getContext("2d"),cw=Math.min(frame.width,frame.width*.28),ch=cw*9/16;
+ g.drawImage(frame,Math.max(0,Math.min(frame.width-cw,e.x-cw/2)),Math.max(0,Math.min(frame.height-ch,e.y-ch/2)),cw,ch,0,0,160,90);
+ const ev={key,id:"VA-"+(1000+Y.events.length+1),t:tm,ty:e.ty,ca:e.a?e.a.c:"person",cb:e.b?e.b.c:null,ida:e.a?e.a.id:null,idb:e.b?e.b.id:null,ttc:e.ttc,dmin:e.dmin,rel:e.rel,spd:e.spd,score:e.score,sv:sevOf(e.score),cell,count:e.count,x:e.x,y:e.y,born:performance.now(),thumb:th.toDataURL("image/jpeg",.7)};
+ Y.events.push(ev);yRenderEvents();
+}
+const sevOf=s=>s>=82?"crit":s>=65?"high":s>=45?"med":"low";
+
+/* drawing */
+const yCv=yEl("yCv"),yCtx=yCv.getContext("2d");const heatCv=document.createElement("canvas");
+function yFit(){const w=yEl("yWrap"),r=w.getBoundingClientRect();const ar=Y.work?Y.work.height/Y.work.width:9/16;let W=r.width,H=W*ar;if(H>r.height){H=r.height;W=H/ar;}
+ yCv.style.width=W+"px";yCv.style.height=H+"px";yCv.width=Math.round(W*devicePixelRatio);yCv.height=Math.round(H*devicePixelRatio);yDraw();}
+new ResizeObserver(()=>{if(curView==="yolo")yFit();}).observe(yEl("yWrap"));
+function yDraw(act){
+ if(!Y.work)return;act=act||Y.lastAct||[];Y.lastAct=act;const W=yCv.width,H=yCv.height,s=W/Y.work.width,k=devicePixelRatio;yCtx.clearRect(0,0,W,H);yCtx.drawImage(Y.work,0,0,W,H);
+ if(Y.layers.heat&&Y.heat){const m=Math.max(1,...Y.heat);heatCv.width=Y.HW;heatCv.height=Y.HH;const hc=heatCv.getContext("2d"),im=hc.createImageData(Y.HW,Y.HH);
+  for(let i=0;i<Y.heat.length;i++){const v=Math.pow(Y.heat[i]/m,.55);if(v<.04)continue;const c=v>.75?[255,77,79]:v>.5?[255,176,32]:v>.28?[245,213,71]:[47,209,139];im.data.set([...c,Math.round(70+v*120)],i*4);}
+  hc.putImageData(im,0,0);yCtx.save();yCtx.globalAlpha=.55;yCtx.imageSmoothingEnabled=true;yCtx.filter="blur("+(6*k)+"px)";yCtx.drawImage(heatCv,0,0,W,H);yCtx.restore();}
+ if(Y.layers.grid){yCtx.strokeStyle="rgba(58,166,255,.6)";yCtx.setLineDash([6*k,5*k]);yCtx.lineWidth=1*k;for(let i=1;i<3;i++){yCtx.beginPath();yCtx.moveTo(W*i/3,0);yCtx.lineTo(W*i/3,H);yCtx.stroke();yCtx.beginPath();yCtx.moveTo(0,H*i/3);yCtx.lineTo(W,H*i/3);yCtx.stroke();}yCtx.setLineDash([]);
+  yCtx.font=`600 ${11*k}px Segoe UI`;yCtx.fillStyle="rgba(143,240,196,.9)";for(let c=0;c<9;c++)yCtx.fillText(cellName(c),(c%3)*W/3+8*k,Math.floor(c/3)*H/3+18*k);}
+ if(Y.layers.trails)Y.tracks.forEach(tr=>{if(tr.hist.length<3||tr.hits<3)return;yCtx.strokeStyle=CLS_COL[tr.c]||"#fff";yCtx.globalAlpha=.75;yCtx.lineWidth=2*k;yCtx.beginPath();tr.hist.forEach((p,i)=>i?yCtx.lineTo(p[0]*s,p[1]*s):yCtx.moveTo(p[0]*s,p[1]*s));yCtx.stroke();yCtx.globalAlpha=1;});
+ if(Y.layers.boxes){yCtx.font=`700 ${10.5*k}px Segoe UI`;act.forEach(tr=>{const c=CLS_COL[tr.c]||"#fff";yCtx.strokeStyle=c;yCtx.lineWidth=1.6*k;yCtx.strokeRect(tr.x1*s,tr.y1*s,tr.w*s,tr.h*s);
+  const lbl=`${tr.c} #${tr.id}${tr.kmh!=null&&isVeh(tr.c)?" · "+Math.round(tr.kmh)+" km/h":""}`,tw=yCtx.measureText(lbl).width+8*k;yCtx.fillStyle=c;yCtx.fillRect(tr.x1*s,tr.y1*s-15*k,tw,15*k);yCtx.fillStyle="#06110d";yCtx.fillText(lbl,tr.x1*s+4*k,tr.y1*s-4*k);});}
+ const now=performance.now();Y.events.filter(e=>now-e.born<2500).forEach(e=>{const X=e.x*s,Yy=e.y*s,col=e.sv==="crit"?"255,77,79":e.sv==="high"?"255,176,32":"245,213,71";
+  yCtx.strokeStyle=`rgba(${col},1)`;yCtx.lineWidth=3*k;yCtx.beginPath();yCtx.arc(X,Yy,26*k,0,7);yCtx.stroke();const lbl=t("t_"+e.ty)+(e.ttc!=null?` · TTC ${e.ttc.toFixed(1)}s`:"");yCtx.font=`700 ${11.5*k}px Segoe UI`;const tw=yCtx.measureText(lbl).width+12*k;
+  yCtx.fillStyle=`rgba(${col},.95)`;yCtx.fillRect(X-tw/2,Yy+30*k,tw,19*k);yCtx.fillStyle="#0a0a0a";yCtx.textAlign="center";yCtx.fillText(lbl,X,Yy+44*k);yCtx.textAlign="start";});
+}
+
+/* side panels */
+function yRenderSide(){
+ yEl("yk1").textContent=Object.values(Y.cls).reduce((a,b)=>a+b,0);yEl("yk2").textContent=Y.events.length;yEl("yk4").textContent=Y.peak;
+ yEl("yk3").textContent=Y.speeds.length?Math.round(Y.speeds.reduce((a,b)=>a+b,0)/Y.speeds.length)+" km/h":"—";
+ const tot=Object.values(Y.cls).reduce((a,b)=>a+b,0)||1;yEl("yClasses").innerHTML=["car","truck","bus","motorcycle","bicycle","person"].map(c=>`<div class="hb"><span>${t(CLS_U[c])}${c==="truck"||c==="bus"?" ("+(lang==="ar"?(c==="bus"?"حافلة":"شاحنة"):c)+")":""}</span><div class="tr"><div class="fl" style="width:${(Y.cls[c]||0)/tot*100}%;background:${CLS_COL[c]}"></div></div><b>${Y.cls[c]||0}</b></div>`).join("");
+ const ev=Y.events,site=yEl("ySite").value.trim()||Y.name||"—";
+ const cellCnt=new Array(9).fill(0);ev.forEach(e=>cellCnt[e.cell]+=e.score/50);const hc=ev.length?cellCnt.indexOf(Math.max(...cellCnt)):null;
+ const tc={};ev.forEach(e=>tc[e.ty]=(tc[e.ty]||0)+1);const dom=Object.entries(tc).sort((a,b)=>b[1]-a[1])[0];
+ const gc={};ev.forEach(e=>[e.ca,e.cb].filter(Boolean).forEach(c=>{const u=CLS_U[c];gc[u]=(gc[u]||0)+(isVeh(c)?1:2.5);}));const grp=Object.entries(gc).sort((a,b)=>b[1]-a[1])[0];
+ let win="—";if(ev.length){const bin=Math.max(5,Math.round(Y.dur/6)),b={};ev.forEach(e=>{const k=Math.floor(e.t/bin);b[k]=(b[k]||0)+1;});const bk=+Object.entries(b).sort((a,b)=>b[1]-a[1])[0][0];win=`${mmss(bk*bin)} – ${mmss(Math.min(Y.dur,(bk+1)*bin))} ${t("yOfVid")}`;}
+ const REC={ped:["Raised crossing and a leading pedestrian interval at the","معبر مرتفع وأولوية زمنية للمشاة في منطقة"],bike:["Protected cycle lane / physical separation in the","مسار دراجات محمي / فصل مادي في منطقة"],merge:["Lane guidance and yield-line markings in the","توجيه المسارات وخطوط الأولوية في منطقة"],near:["Speed management and following-distance enforcement in the","إدارة السرعة وضبط مسافة الأمان في منطقة"],stop:["Signal-timing review and queue-warning signs in the","مراجعة توقيت الإشارات ولوحات تحذير الطوابير في منطقة"],crowd:["Crowd management and marshals in the","إدارة الحشود ومنظمون في منطقة"],wrong:["Wrong-way deterrent signage and enforcement in the","لوحات منع السير العكسي والضبط في منطقة"]};
+ const rec=dom?(lang==="ar"?`${REC[dom[0]][1]} ${cellName(hc)}.`:`${REC[dom[0]][0]} ${cellName(hc).toLowerCase()} zone.`):t("yNoConf");
+ const rows=[["pin",t("yLoc"),site+(hc!=null?` · ${cellName(hc)}`:"")],["clock",t("yRiskWin"),win],["warning",t("domBeh"),dom?`${t("t_"+dom[0])} (${dom[1]})`:"—"],["groups",t("mostExp"),grp?t(grp[0]):"—"],["shield",t("recT"),rec]];
+ yEl("yFO").innerHTML=rows.map(([,l,v])=>`<div class="fo"><span>${l}</span><b>${v}</b></div>`).join("");
+}
+function yRenderEvents(){const ev=[...Y.events].reverse();yEl("yEvN").textContent=ev.length;
+ yEl("yTbl").innerHTML=`<tr><th></th><th>ID</th><th>${t("yVt")}</th><th>${t("type")}</th><th>${t("users")}</th><th>${t("zone")}</th><th>${t("sev")}</th><th>TTC</th><th>${t("yDmin")}</th><th>${t("speed")}</th></tr>`+
+ ev.slice(0,300).map(e=>`<tr data-t="${e.t}" style="cursor:pointer"><td><img src="${e.thumb}" style="width:96px;border-radius:4px;display:block"></td><td style="color:var(--muted)">${e.id}</td><td class="ltr">${mmss(e.t)}</td><td><b>${t("t_"+e.ty)}</b></td><td>${e.ty==="crowd"?e.count+" "+t("u_ped"):[e.ca,e.cb].filter(Boolean).map(c=>`${t(CLS_U[c])}`).join(" / ")}${e.ida?` <span style="color:var(--dim)">#${e.ida}${e.idb?"/#"+e.idb:""}</span>`:""}</td><td>${cellName(e.cell)}</td><td><span class="sev s-${e.sv}">${t("sv_"+e.sv)} · ${e.score}</span></td><td>${e.ttc!=null?e.ttc.toFixed(1)+" s":"—"}</td><td>${e.dmin!=null?e.dmin.toFixed(1)+" m":"—"}</td><td>${e.spd?Math.round(e.spd)+" km/h":"—"}</td></tr>`).join("");
+ yEl("yTbl").querySelectorAll("tr[data-t]").forEach(r=>r.onclick=()=>{if(!Y.running)ySeekShow(+r.dataset.t);});
+ const on=Y.events.length>0;yEl("yCsv").disabled=!on;yEl("yRpt").disabled=!Y.frames;}
+
+/* video handling */
+async function yOpen(file){
+ if(!file)return;if(Y.running)yStop();Y.name=file.name.replace(/\.[^.]+$/,"");
+ if(Y.vid){URL.revokeObjectURL(Y.vid.src);}const v=document.createElement("video");v.muted=true;v.playsInline=true;v.preload="auto";v.src=URL.createObjectURL(file);Y.vid=v;
+ await new Promise((res,rej)=>{v.onloadeddata=res;v.onerror=()=>rej(new Error("decode"));}).catch(()=>{yStat(`<span style="color:var(--red)">${t("yBadVid")}</span>`);});
+ if(!v.videoWidth)return;const sc=Math.min(1,1280/v.videoWidth);Y.work=document.createElement("canvas");Y.work.width=Math.round(v.videoWidth*sc);Y.work.height=Math.round(v.videoHeight*sc);
+ Y.dur=v.duration;yReset();yEl("yName").textContent=file.name;yEl("yMeta").textContent=`${v.videoWidth}×${v.videoHeight} · ${mmss(v.duration)} · ${(file.size/1048576).toFixed(1)} MB`;
+ yEl("yDrop").style.display="none";yEl("yRun").disabled=false;yEl("yReset").disabled=false;await ySeekShow(0);yFit();
+ if(!Y.sess)yLoadModel();
+}
+function ySeek(tm){return new Promise(res=>{const v=Y.vid;const done=()=>{v.removeEventListener("seeked",done);res();};v.addEventListener("seeked",done);v.currentTime=Math.min(tm,Math.max(0,v.duration-.001));});}
+async function ySeekShow(tm){await ySeek(tm);Y.work.getContext("2d").drawImage(Y.vid,0,0,Y.work.width,Y.work.height);yDraw([]);}
+function yReset(){Object.assign(Y,{t:0,tracks:[],nextId:1,events:[],cls:{},peak:0,speeds:[],carLens:[],mpp:null,frames:0,lastAct:[]});Y.heat=new Float32Array(Y.HW*Y.HH);
+ yEl("yProg").style.width="0%";yEl("yTime").textContent=`00:00 / ${mmss(Y.dur)}`;yRenderSide();yRenderEvents();yEl("yBadge").innerHTML="";yEl("yRun").textContent=t("yStart");}
+function yStop(){Y.running=false;yEl("yRun").textContent=Y.t>=Y.dur-1e-3?t("yRestart"):t("yResume");}
+async function yLoop(){
+ const fps=+yEl("yRate").value,g=Y.work.getContext("2d",{willReadFrequently:true});
+ while(Y.running){
+  if(Y.t>Y.dur-1e-3){Y.running=false;yEl("yRun").textContent=t("yRestart");yStat(`${t("yDone")} · ${Y.frames} ${t("yFrames")} · ${Y.events.length} ${t("yConfl")}`);toast(t("yDone"));yRenderEvents();break;}
+  await ySeek(Y.t);g.drawImage(Y.vid,0,0,Y.work.width,Y.work.height);
+  const t0=performance.now();const dets=await yDetect(Y.work);Y.inferMs=Y.inferMs?Y.inferMs*.8+(performance.now()-t0)*.2:performance.now()-t0;
+  const act=yTrack(dets,Y.t);yAnalyse(act,Y.t,Y.work);Y.frames++;yDraw(act);
+  yEl("yProg").style.width=(Y.t/Y.dur*100)+"%";yEl("yTime").textContent=`${mmss(Y.t)} / ${mmss(Y.dur)}`;
+  const mpp=yScale();yEl("yBadge").innerHTML=`<span>${Y.backend}</span><span>${Math.round(Y.inferMs)} ms/${t("yFrame")}</span><span>${t("objs")} ${act.length}</span><span>${mpp?"≈ "+(mpp*100).toFixed(1)+" cm/px":t("yCalib")}</span>`;
+  if(Y.frames%2===0)yRenderSide();
+  Y.t+=1/fps;await new Promise(r=>setTimeout(r,0));
+ }
+ yRenderSide();
+}
+yEl("yRun").onclick=async()=>{if(Y.running){yStop();return;}if(!Y.vid)return;if(!(await yLoadModel()))return;if(Y.t>Y.dur-1e-3)yReset();Y.running=true;yEl("yRun").textContent=t("yPause");yStat(`${t("yRunning")} · ${Y.backend}`);yLoop();};
+yEl("yReset").onclick=()=>{yStop();yReset();if(Y.vid)ySeekShow(0);};
+yEl("yFile").onchange=e=>{yOpen(e.target.files[0]);e.target.value="";};
+yEl("yDrop").onclick=()=>yEl("yFile").click();
+["dragover","drop"].forEach(n=>yEl("yWrap").addEventListener(n,e=>{e.preventDefault();if(n==="drop"&&e.dataTransfer.files[0])yOpen(e.dataTransfer.files[0]);}));
+yEl("yEP").onchange=()=>{Y.sess=null;yLoadModel();};
+yEl("yModel").onchange=e=>{if(e.target.value==="custom")yEl("yOnnx").click();else{Y.sess=null;yLoadModel();}};
+yEl("yOnnx").onchange=e=>{const f=e.target.files[0];if(f){Y.custom=f;Y.sess=null;const o=yEl("yModel").querySelector('option[value="custom"]');o.textContent=f.name;yLoadModel();}else yEl("yModel").value="models/yolo11n.onnx";e.target.value="";};
+document.querySelectorAll("[data-yl]").forEach(b=>b.onclick=()=>{Y.layers[b.dataset.yl]^=1;b.classList.toggle("on",!!Y.layers[b.dataset.yl]);yDraw();});
+document.querySelectorAll("[data-upload]").forEach(b=>b.onclick=()=>{show("yolo");yEl("yFile").click();});
+setInterval(()=>{if(curView==="yolo"&&!Y.running&&Y.events.some(e=>performance.now()-e.born<2600))yDraw();},400);
+
+/* exports */
+yEl("yCsv").onclick=()=>{const h=["id","video_time_s","type","class_a","track_a","class_b","track_b","zone","severity","score","ttc_s","min_distance_m","speed_kmh"];
+ const rows=Y.events.map(e=>[e.id,e.t.toFixed(2),EN["t_"+e.ty],e.ca,e.ida||"",e.cb||"",e.idb||"",CELLS_EN[e.cell],e.sv,e.score,e.ttc!=null?e.ttc.toFixed(2):"",e.dmin!=null?e.dmin.toFixed(2):"",e.spd?e.spd.toFixed(1):""]);
+ const csv=[h,...rows].map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download=(Y.name||"video")+"_conflicts.csv";a.click();};
+yEl("yRpt").onclick=()=>{yRenderSide();const A=lang==="ar",T=(en,ar)=>A?ar:en,fo=[...yEl("yFO").querySelectorAll(".fo")].map(d=>[d.children[0].textContent,d.children[1].textContent]);
+ const ICON='<svg viewBox="0 0 24 24" width="40" height="40" fill="#fff"><path d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3zm-1 4h2v3h-2V6zm0 4.5h2v3h-2v-3zm0 4.5h2v3h-2v-3z"/></svg>';
+ const snap=document.createElement("canvas");snap.width=Y.work.width;snap.height=Y.work.height;const sv=Y.layers;const keep={...sv};Object.assign(Y.layers,{boxes:0,trails:1,heat:1,grid:1});
+ const oc=yCv.width,oh=yCv.height;yCv.width=snap.width;yCv.height=snap.height;yDraw([]);snap.getContext("2d").drawImage(yCv,0,0);yCv.width=oc;yCv.height=oh;Object.assign(Y.layers,keep);yDraw();
+ yEl("rptDoc").innerHTML=`<div dir="${A?"rtl":"ltr"}"><div class="dh"><div class="lg">${ICON}</div><div><div style="font-size:11px;color:#5e7570">${T("Traffic Accident Reduction Dashboard","لوحة الحد من الحوادث المرورية")}</div><h1>${T("Video analysis report","تقرير تحليل الفيديو")}</h1><div style="font-size:11px;color:#5e7570">${yEl("yName").textContent} · ${mmss(Y.dur)} · ${yEl("yModel").selectedOptions[0].textContent} · ${dubaiNow().toISOString().slice(0,10)}</div></div></div>
+ <div class="kp"><div><b>${yEl("yk1").textContent}</b>${T("Road users tracked","مستخدمو الطريق")}</div><div><b>${Y.events.length}</b>${T("Conflicts detected","التعارضات المرصودة")}</div><div><b>${yEl("yk3").textContent}</b>${T("Avg speed (est.)","متوسط السرعة (تقديري)")}</div><div><b>${Y.peak}</b>${T("Peak in view","الذروة في المشهد")}</div></div>
+ <h4>${T("Field outputs","المخرجات الميدانية")}</h4><table>${fo.map(([l,v])=>`<tr><td style="width:180px;color:#5e7570">${l}</td><td><b>${v}</b></td></tr>`).join("")}</table>
+ <h4>${T("Trajectories and conflict heat map","المسارات والخريطة الحرارية للتعارضات")}</h4><img src="${snap.toDataURL("image/jpeg",.8)}" style="width:100%;border-radius:6px">
+ <h4>${T("Conflict events","أحداث التعارض")}</h4><table><tr><th>ID</th><th>${T("Time","الوقت")}</th><th>${T("Type","النوع")}</th><th>${T("Zone","المنطقة")}</th><th>${T("Severity","الشدة")}</th><th>TTC</th></tr>${[...Y.events].sort((a,b)=>b.score-a.score).slice(0,15).map(e=>`<tr><td>${e.id}</td><td>${mmss(e.t)}</td><td>${t("t_"+e.ty)}</td><td>${cellName(e.cell)}</td><td>${t("sv_"+e.sv)} · ${e.score}</td><td>${e.ttc!=null?e.ttc.toFixed(1)+" s":"—"}</td></tr>`).join("")}</table>
+ <p style="margin-top:14px;font-size:10px;color:#8a9a95">${T("Detections by YOLO11 (Ultralytics) running in the browser. Speeds and distances are estimates from an automatic scale (typical car length 4.6 m) and are approximate.","الكشف بواسطة YOLO11 داخل المتصفح. السرعات والمسافات تقديرية بناءً على مقياس تلقائي (طول السيارة 4.6 م).")}</p></div>`;
+ yEl("rpModal").classList.add("on");};
+function renderYolo(){setTimeout(yFit,30);yRenderSide();yRenderEvents();if(!Y.sess&&typeof ort!=="undefined")yStat(t("yIdle"));}
 
 /* ---------------- language ---------------- */
 function applyLang(){document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";document.querySelectorAll("[data-i]").forEach(e=>e.textContent=t(e.dataset.i));
